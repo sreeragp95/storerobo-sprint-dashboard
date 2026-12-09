@@ -57,7 +57,7 @@ Metrics shown for the chosen range:
 | `PARTNER_ORG_ID` | `2780363` |
 | `PARTNER_APP_ID` | `26876018689` (used as `gid://partners/App/26876018689`) |
 | `PARTNER_API_TOKEN` | Partner API client token |
-| `PARTNER_API_VERSION` | `2026-07` |
+| `PARTNER_API_VERSION` | `2026-07`, or the newest supported version if that is no longer current |
 | `SLACK_BOT_TOKEN` | Bot token with channel history access |
 | `SLACK_CHANNEL_ID` | ID of the `#storerobo-feedback-ratings` channel |
 | `REVIEWS_URL` | `https://apps.shopify.com/storerobo-import-export-app/reviews` |
@@ -73,33 +73,43 @@ Store every event once, in UTC, with its original payload. Never store numbers p
 
 | Table | Key | Main fields |
 |---|---|---|
-| `PartnerEvent` | Hash of event type + shop ID + occurred time + charge or credit ID | type, occurredAt, shopId, shopDomain, shopName, reasons (text array), description, chargeName, chargeAmount, chargeIsTest, creditName, creditAmount, currency, isInternal, raw (JSON) |
+| `PartnerEvent` | Hash of event type + shop ID + occurred time + charge or credit ID. Normalise `occurredAt` to ISO 8601 UTC with milliseconds (`2026-12-07T19:07:05.000Z`) before hashing | type, occurredAt, shopId, shopDomain, shopName, reasons (text array), description, chargeId, chargeName, chargeAmount, chargeIsTest, creditName, creditAmount, currency, isInternal, raw (JSON) |
 | `WidgetRating` | Slack message ts | app, feedbackType, comment, rating, shopDomain, postedAt, isInternal, raw (JSON) |
 | `AppReview` | Shopify review ID (from the review link, for example `/reviews/2260549`) | rating, body, reviewerName, country, postedOn, developerReplied, raw (JSON) |
 | `Sprint` | ID | name, startDate, endDate. Editable in the app |
-| `ExcludedStore` | Pattern | Pattern matched against the shop domain. Editable in the app |
+| `ExcludedStore` | ID | ruleType (`domain_exact`, `domain_contains` or `owner_email_contains`), value, note. Editable in the app |
+| `ShopOwner` | Shop domain | ownerEmail, source, updatedAt. Only needed if owner emails come from a source other than the events (see Open items) |
 | `SyncRun` | ID | source, startedAt, finishedAt, status, rowsAdded, error |
 
-Seed `ExcludedStore` with: `mozilor`, `webtoffee`, `sreerag`, `akhil`, `sinduri`, `stress`, `angel`, `vishnu`, `azhar`, `adhish`, `sarath`.
+Internal (test) stores:
 
-`isInternal` is set at sync time and recomputed for all rows when the exclusion list changes.
+- Test store domains change over time, but the store owner's email always contains `mozilor` or `webtoffee`. The owner email is the main rule.
+- Seed `ExcludedStore` with:
+  - `owner_email_contains`: `mozilor`, `webtoffee`
+  - `domain_contains`: `mozilor`, `webtoffee`
+- `domain_exact` rules are added by hand for any other test stores. Never use loose substring rules on names, since they match real merchants.
+- A shop is internal if any rule matches it. A `WidgetRating` is internal if its shop domain matches a domain rule or belongs to a shop already marked internal from Partner data.
+- `isInternal` is set at sync time and recomputed for all rows when the rules change.
+
+Sprints: 14-day sprints running Thursday to Wednesday, anchored on Thursday 12 Nov 2026. Seed them back to the sprint that contains 2026-04-01 and forward to the sprint that contains today.
 
 ## 5. Metric definitions
 
-All metrics leave out rows where `isInternal` is true. Date ranges are interpreted in IST (Asia/Kolkata), inclusive of both start and end dates.
+All Partner and Slack metrics leave out rows where `isInternal` is true. App Store reviews can't be filtered by store. Date ranges are interpreted in IST (Asia/Kolkata), inclusive of both start and end dates. A review's date is treated as an IST date.
 
 | Metric | Definition |
 |---|---|
 | Installs | Count of `RELATIONSHIP_INSTALLED` + `RELATIONSHIP_REACTIVATED` events. Re-opened stores count, to match the Partner Dashboard |
 | Uninstalls | Count of `RELATIONSHIP_UNINSTALLED` events |
-| Net merchant growth | Installs + reactivations minus uninstalls minus `RELATIONSHIP_DEACTIVATED` events |
-| Uninstall reasons | Split each uninstall's reason field on commas, trim, and count each reason. Map Shopify's raw values to readable labels, and show any unknown value as it is. Show "Scheduled cancellation (system)" apart from merchant-chosen reasons, since the system triggers it, not the merchant |
-| Uninstall comments | Non-empty description values, newest first, with shop domain and date |
-| New subscriptions | Count of `SUBSCRIPTION_CHARGE_ACTIVATED` events where the charge is not a test charge, split by charge name (plan) |
-| App credits | Count and total amount of `CREDIT_APPLIED` events |
+| Net merchant growth | Installs (which already include reactivations) minus uninstalls minus `RELATIONSHIP_DEACTIVATED` events |
+| Uninstall reasons | The reason field holds the reasons the merchant picked. Split it on commas, trim, and count each reason. Map Shopify's raw values to readable labels, and show any unknown value as it is. Show "Scheduled cancellation (system)" apart from merchant-chosen reasons, since the system triggers it, not the merchant. Never split the description |
+| Uninstall comments | The description holds what the merchant typed. If the picked reasons include "Other (please specify)", the description is a **Custom reason**. Otherwise it is an **Extra comment**. List non-empty descriptions newest first, with shop domain, date, type and picked reasons |
+| New subscriptions | A `SUBSCRIPTION_CHARGE_ACTIVATED` event that is not a test charge and not $0, for a shop that had no active paid charge just before it. Reactivated paid subscriptions after a cancel count as new. Split by charge name (plan) |
+| Plan changes | A non-test, non-$0 `SUBSCRIPTION_CHARGE_ACTIVATED` event while the shop already had another active paid charge. Counted separately from new subscriptions |
+| App credits | Count and total amount of `CREDIT_APPLIED` events, totalled per currency (expected to be USD only) |
 | Widget ratings | Count, average (one decimal), count per star 1 to 5, list of comments |
 | App Store reviews | Count of reviews posted in range, average rating, list with text |
-| Comparison | Every KPI also shows the change against the previous period of the same length |
+| Comparison | Every KPI also shows the change against a comparison period. Sprint presets compare with the previous sprint. "Last 30 days" and custom ranges compare with the same number of days just before. For a sprint still running, compare the elapsed days with the same number of days at the start of the previous sprint, and label it "so far" |
 
 ## 6. Sync sources
 
@@ -107,13 +117,18 @@ All metrics leave out rows where `isInternal` is true. Date ranges are interpret
 
 - Endpoint: `https://partners.shopify.com/{PARTNER_ORG_ID}/api/{PARTNER_API_VERSION}/graphql.json`, header `X-Shopify-Access-Token`.
 - Query `app(id).events` with `types`, `occurredAtMin`, `occurredAtMax`, `first: 100`, and cursor pagination.
+- Before writing code, check the current Partner API docs for the exact query shape and fields, and use the newest supported API version.
 - Event types: `RELATIONSHIP_INSTALLED`, `RELATIONSHIP_UNINSTALLED`, `RELATIONSHIP_REACTIVATED`, `RELATIONSHIP_DEACTIVATED`, `SUBSCRIPTION_CHARGE_ACTIVATED`, `CREDIT_APPLIED`.
 - Use inline fragments for type-specific fields: `... on RelationshipUninstalled { reason description }`, the charge fields on the subscription event, and the credit fields on the credit event.
 - Respect the Partner API rate limit. Retry with backoff on throttling.
 - Incremental: start from the latest stored `occurredAt` minus 2 days (to catch late events), and upsert so overlaps never double count.
+- New subscriptions and plan changes depend on whether a shop had an active paid charge before each activation, so work this out from the stored charge history. Check which charge events the API offers for cancellations and expiry, and add them to the event types if needed.
+- In Phase 2, check the real payload and report whether reason values can themselves contain commas.
+- Check whether the API exposes the shop owner's email. If it does not, report it (see Open items).
 
 ### 6.2 Slack feedback widget
 
+- Before writing code, check the current Slack API docs for `conversations.history`, including its rate limits for this kind of app.
 - Channel: `#storerobo-feedback-ratings`. Read with `conversations.history`, paging from the latest stored message ts.
 - Messages are posted by a Slack Workflow named "Shopify app uninstall feedback". Sample message text:
 
@@ -154,8 +169,10 @@ Posted date: 2026-Dec-07 07:07:05 PM UTC
 
 - `GET /api/cron/sync` runs the three syncs one after another. Each source is separate, so one failing does not stop the others. Every run is logged in `SyncRun`.
 - Protect it with `Authorization: Bearer {CRON_SECRET}`.
-- `vercel.json` cron: once a day at `30 0 * * *` (6:00 AM IST).
-- Set the route's max duration high enough for the daily sync. Backfill does not run through this route.
+- `POST /api/sync` runs the same sync for the "Sync now" button. It needs sign-in.
+- Lock: before syncing a source, if a `SyncRun` for that source has status `running` and started under 15 minutes ago, skip it and return a clear message ("Partner API sync already running, started 3 minutes ago"). Both routes use this lock. A run older than 15 minutes still marked `running` is treated as dead.
+- `vercel.json` cron: once a day at `30 0 * * *` (6:00 AM IST). Vercel Hobby allows one cron run a day, which is enough.
+- Check the current Vercel docs and set the sync routes' max duration within the plan's limit. Backfill does not run through these routes.
 - Backfill: a local script, `npm run backfill -- --from 2026-04-01`, that runs the same sync code over a long range.
 
 ## 7. Dashboard
@@ -166,32 +183,34 @@ Posted date: 2026-Dec-07 07:07:05 PM UTC
 - Brand blue `#136FE8` for primary actions and charts.
 - Fonts: Inter for body text, Poppins for numbers and headings.
 - Content is centred in a 1280px column. Works on a laptop screen without horizontal scrolling.
-- Light and dark mode.
+- Light mode only for v1.
 
 ### Layout, top to bottom
 
-1. **Top bar:** app name; "Last synced" time for each source (Partner API, Slack, Reviews) with a green dot, or a red dot if the last run failed; "Sync now" and "Settings" buttons.
-2. **Period header:** sprint title (for example "Sprint 25 Nov – 8 Dec 2026"); preset pills: This sprint, Last sprint, Last 30 days, Last 3 sprints (sprints come from the `Sprint` table); text showing the comparison period; a "Custom dates" button; and a primary "Copy summary for Slack" button that copies the period's numbers as plain text, ready to paste in Slack.
-3. **KPI row:** 7 cards: installs, uninstalls, net growth, new subscriptions, app credits, average widget rating, new reviews. Each card shows a label, a big number, a coloured change badge against the previous period, and a small note. Badge colour follows whether the change is good or bad: uninstalls going up is red, not green.
+1. **Top bar:** app name; "Last synced" time for each source (Partner API, Slack, Reviews) with a green dot, or a red dot if the last run failed; "Sync now" (calls `POST /api/sync`) and "Settings" buttons.
+2. **Period header:** sprint title (for example "Sprint 26 Nov – 9 Dec 2026"); preset pills: This sprint, Last sprint, Last 30 days, Last 3 sprints (sprints come from the `Sprint` table); text showing the comparison period; a "Custom dates" button; and a primary "Copy summary for Slack" button that copies the period's numbers as plain text, ready to paste in Slack.
+3. **KPI row:** 7 cards: installs, uninstalls, net growth, new subscriptions, app credits, average widget rating, new reviews. Each card shows a label, a big number, a coloured change badge against the previous period, and a small note. Badge colour follows whether the change is good or bad: uninstalls going up is red, not green. The new subscriptions card's note shows the plan changes count. For a sprint still running, badges are labelled "so far".
 4. **Charts row:**
-   - Installs vs uninstalls daily bar chart (2/3 width). For ranges longer than 31 days, group by sprint instead.
-   - Subscriptions by plan, with the app credits total (1/3 width).
+   - Installs vs uninstalls daily bar chart (2/3 width). For ranges longer than 31 days, group by sprint instead. A sprint only partly inside the range is drawn with a lighter bar and marked "partial" in its label and tooltip.
+   - Subscriptions by plan, with the app credits total per currency (1/3 width).
 5. **Reasons and ratings row:**
    - Uninstall reasons horizontal bar chart, with a note that a merchant can pick more than one reason. Underneath it, a box listing the custom reasons merchants typed under "Other (please specify)". "Scheduled cancellation (system)" is shown on its own line, marked as not chosen by the merchant.
    - Next to it, widget ratings: average, 1 to 5 star breakdown, and the latest comments.
 6. **Comments and reviews row:**
    - "Merchant comments on uninstall" table with filter pills: All, Custom reasons, Extra comments. Columns: Date, Store, Type, Selected reason, What the merchant wrote. Show every typed response in full: never truncate or group them.
    - Next to it, new App Store reviews as cards with stars, date and text.
-7. **Footer note:** internal and team stores are excluded; all dates are in IST.
+7. **Footer note:** "Internal stores excluded from Partner and Slack data. All dates in IST."
 
 ### Settings page
 
-Manage sprints (seed 14-day Wednesday to Tuesday sprints from an anchor date, with each one editable since sprint length can vary), manage excluded stores, and a "Sync now" button.
+- Manage sprints: seeded as in section 4, each one editable since sprint length can vary.
+- Manage internal store rules (`ExcludedStore`). Before a rule is saved, preview which stores it matches.
+- A "Sync now" button.
 
 ## 8. Auth
 
 - Google sign-in only. Allow only emails whose domain is in `ALLOWED_EMAIL_DOMAINS`.
-- Every page and API route needs sign-in, except the cron route, which uses `CRON_SECRET`.
+- Every page and API route needs sign-in, including `POST /api/sync`. The only exception is the cron route, which uses `CRON_SECRET`.
 
 ---
 
@@ -202,7 +221,7 @@ Manage sprints (seed 14-day Wednesday to Tuesday sprints from an anchor date, wi
 ```
 Phase 1 from docs/BUILD_SPEC.md: scaffold the Next.js + TypeScript + Tailwind + shadcn/ui app,
 set up Prisma with the Neon adapter, create the schema from section 4 with a first migration,
-seed ExcludedStore, add .env.example, and set up Vitest. No sync or UI code yet.
+seed ExcludedStore and Sprint, add .env.example, and set up Vitest. No sync or UI code yet.
 Stop and show me the schema.
 ```
 
@@ -212,7 +231,7 @@ Stop and show me the schema.
 Phase 2: build the Shopify Partner API sync from section 6.1 and the backfill script.
 First check the current Partner API docs for the app events query and the fields on each
 event type. Add unit tests for event mapping, the dedupe key and internal store detection.
-Then run the backfill from 2026-04-01 and print totals per sprint (Wednesday to Tuesday)
+Then run the backfill from 2026-04-01 and print totals per sprint (Thursday to Wednesday)
 for the last 4 sprints, using the definitions in section 5, so I can compare them with my
 manual sheet.
 ```
@@ -273,7 +292,7 @@ Google OAuth redirect URLs, and how to confirm the cron runs.
 
 ## Open items
 
-1. **Sprint anchor date:** the start date of any one past sprint is needed to seed the sprint list.
+1. **Shop owner email source:** the internal store rule relies on the owner email. If the Partner API does not expose it, it must come from somewhere else (for example the StoreRobo app's own shop records), imported into `ShopOwner`. Until then, only the domain rules apply.
 2. **Partner API client:** create it in the Partner Dashboard (Settings, Partner API clients) with access to apps and financial data.
 3. **Slack app:** create a Slack app with a bot token that can read channel history, and add the bot to `#storerobo-feedback-ratings`. If the channel is private, the private channel history scope is needed too.
 4. **Feature requests (later):** these live in the WebToffee Feedback Server under StoreRobo. Adding a feature request count to the dashboard needs an API or export from that server. Out of scope for this version.
