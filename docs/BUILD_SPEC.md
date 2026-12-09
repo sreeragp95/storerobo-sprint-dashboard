@@ -160,16 +160,33 @@ Posted date: 2026-Dec-07 07:07:05 PM UTC
 
 ## 7. Dashboard
 
-- **Header:** date range picker with sprint presets (from the `Sprint` table, newest first) and custom dates. "Last synced" time per source, in red if the last run failed.
-- **KPI cards:** installs, uninstalls, net growth, new subscriptions, app credits, average widget rating, new reviews. Each shows the change against the previous period.
-- **Installs vs uninstalls chart:** by day for ranges up to 31 days, by sprint for longer ranges.
-- **Uninstall reasons:** horizontal bar chart, plus a searchable comments list.
-- **Subscriptions by plan:** small bar or donut chart.
-- **Widget ratings:** star breakdown plus latest comments.
-- **Reviews:** list with stars, date and text.
-- **Copy summary button:** copies the sprint numbers as plain text, ready to paste in Slack.
-- **Settings page:** manage sprints (seed 14-day Wednesday to Tuesday sprints from an anchor date, with each one editable since sprint length can vary), manage excluded stores, and a "Sync now" button.
-- Clean, modern look. Light and dark mode. Works on a laptop screen without horizontal scrolling.
+### Look
+
+- Light grey page background. Content sits in white cards with a 12px corner radius and a 1px light grey border.
+- Brand blue `#136FE8` for primary actions and charts.
+- Fonts: Inter for body text, Poppins for numbers and headings.
+- Content is centred in a 1280px column. Works on a laptop screen without horizontal scrolling.
+- Light and dark mode.
+
+### Layout, top to bottom
+
+1. **Top bar:** app name; "Last synced" time for each source (Partner API, Slack, Reviews) with a green dot, or a red dot if the last run failed; "Sync now" and "Settings" buttons.
+2. **Period header:** sprint title (for example "Sprint 25 Nov – 8 Dec 2026"); preset pills: This sprint, Last sprint, Last 30 days, Last 3 sprints (sprints come from the `Sprint` table); text showing the comparison period; a "Custom dates" button; and a primary "Copy summary for Slack" button that copies the period's numbers as plain text, ready to paste in Slack.
+3. **KPI row:** 7 cards: installs, uninstalls, net growth, new subscriptions, app credits, average widget rating, new reviews. Each card shows a label, a big number, a coloured change badge against the previous period, and a small note. Badge colour follows whether the change is good or bad: uninstalls going up is red, not green.
+4. **Charts row:**
+   - Installs vs uninstalls daily bar chart (2/3 width). For ranges longer than 31 days, group by sprint instead.
+   - Subscriptions by plan, with the app credits total (1/3 width).
+5. **Reasons and ratings row:**
+   - Uninstall reasons horizontal bar chart, with a note that a merchant can pick more than one reason. Underneath it, a box listing the custom reasons merchants typed under "Other (please specify)". "Scheduled cancellation (system)" is shown on its own line, marked as not chosen by the merchant.
+   - Next to it, widget ratings: average, 1 to 5 star breakdown, and the latest comments.
+6. **Comments and reviews row:**
+   - "Merchant comments on uninstall" table with filter pills: All, Custom reasons, Extra comments. Columns: Date, Store, Type, Selected reason, What the merchant wrote. Show every typed response in full: never truncate or group them.
+   - Next to it, new App Store reviews as cards with stars, date and text.
+7. **Footer note:** internal and team stores are excluded; all dates are in IST.
+
+### Settings page
+
+Manage sprints (seed 14-day Wednesday to Tuesday sprints from an anchor date, with each one editable since sprint length can vary), manage excluded stores, and a "Sync now" button.
 
 ## 8. Auth
 
