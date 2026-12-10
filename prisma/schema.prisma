@@ -1,0 +1,138 @@
+// Schema for the StoreRobo sprint metrics dashboard. See docs/BUILD_SPEC.md section 4.
+// Events are stored once, in UTC, with their original payload. Nothing is pre-totalled.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum SyncSource {
+  PARTNER_API
+  SLACK
+  REVIEWS
+}
+
+enum SyncStatus {
+  running
+  success
+  failed
+}
+
+enum ExclusionRuleType {
+  domain_exact
+  domain_contains
+  owner_email_contains
+}
+
+/// One Shopify Partner API app event.
+/// id = hash of type + shopId + occurredAt (ISO 8601 UTC with ms) + chargeId or credit ID.
+model PartnerEvent {
+  id           String   @id
+  type         String
+  occurredAt   DateTime @db.Timestamptz(3)
+  shopId       String
+  shopDomain   String?
+  shopName     String?
+  /// Reasons the merchant picked on uninstall, split from the reason field.
+  reasons      String[]
+  /// What the merchant typed on uninstall. Never split.
+  description  String?
+  chargeId     String?
+  chargeName   String?
+  chargeAmount Decimal? @db.Decimal(12, 2)
+  chargeIsTest Boolean?
+  creditName   String?
+  creditAmount Decimal? @db.Decimal(12, 2)
+  currency     String?
+  isInternal   Boolean  @default(false)
+  raw          Json
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([type, occurredAt])
+  @@index([shopId, occurredAt])
+  @@index([shopDomain])
+}
+
+/// One in-app feedback widget rating, parsed from a Slack workflow message.
+model WidgetRating {
+  /// Slack message ts.
+  ts           String   @id
+  app          String
+  feedbackType String?
+  comment      String?
+  rating       Int
+  shopDomain   String?
+  postedAt     DateTime @db.Timestamptz(3)
+  isInternal   Boolean  @default(false)
+  raw          Json
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([postedAt])
+  @@index([shopDomain])
+}
+
+/// One Shopify App Store review. Can't be filtered by store.
+model AppReview {
+  /// Shopify review ID from the review link, for example "2260549".
+  id               String   @id
+  rating           Int
+  body             String
+  reviewerName     String?
+  country          String?
+  /// Review date, treated as an IST date.
+  postedOn         DateTime @db.Date
+  developerReplied Boolean  @default(false)
+  raw              Json
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([postedOn])
+}
+
+/// Sprint dates are IST calendar dates, inclusive of both ends. Editable in the app.
+model Sprint {
+  id        Int      @id @default(autoincrement())
+  name      String
+  startDate DateTime @unique @db.Date
+  endDate   DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Rules that mark a shop as internal (test). A shop is internal if any rule matches.
+model ExcludedStore {
+  id        Int               @id @default(autoincrement())
+  ruleType  ExclusionRuleType
+  value     String
+  note      String?
+  createdAt DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@unique([ruleType, value])
+}
+
+/// Shop owner emails, when they come from a source other than the Partner API events.
+model ShopOwner {
+  shopDomain String   @id
+  ownerEmail String
+  source     String
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// One sync attempt for one source. Also used as the sync lock.
+model SyncRun {
+  id         Int        @id @default(autoincrement())
+  source     SyncSource
+  startedAt  DateTime   @default(now()) @db.Timestamptz(3)
+  finishedAt DateTime?  @db.Timestamptz(3)
+  status     SyncStatus @default(running)
+  rowsAdded  Int        @default(0)
+  error      String?
+
+  @@index([source, startedAt])
+}
