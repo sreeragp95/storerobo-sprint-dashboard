@@ -47,7 +47,7 @@ export type SlackSyncStats = {
  * Reads the channel from `from` (backfill) or from the latest stored message (daily),
  * parses each message, and upserts ratings.
  */
-export async function syncSlackRatings(opts: { from?: Date } = {}): Promise<SyncResult & { stats: SlackSyncStats }> {
+export async function syncSlackRatings(opts: { from?: Date; to?: Date } = {}): Promise<SyncResult & { stats: SlackSyncStats }> {
   const channel = requireEnv("SLACK_CHANNEL_ID");
   let oldest: string;
   if (opts.from) {
@@ -70,9 +70,11 @@ export async function syncSlackRatings(opts: { from?: Date } = {}): Promise<Sync
       channel,
       oldest,
       inclusive: "false",
+      ...(opts.to ? { latest: (opts.to.getTime() / 1000).toFixed(6) } : {}),
       limit: String(PAGE_SIZE),
       ...(cursor ? { cursor } : {}),
     });
+    const pageRows: Prisma.WidgetRatingCreateManyInput[] = [];
     for (const msg of page.messages ?? []) {
       stats.read++;
       if (msg.subtype && IGNORED_SUBTYPES.has(msg.subtype)) {
@@ -96,7 +98,8 @@ export async function syncSlackRatings(opts: { from?: Date } = {}): Promise<Sync
       const v = parsed.value;
       const isInternal =
         (v.shopDomain !== null && internalSet.has(v.shopDomain)) || isInternalShop(rules, { shopDomain: v.shopDomain });
-      const data = {
+      pageRows.push({
+        ts: msg.ts,
         app: v.app,
         feedbackType: v.feedbackType,
         comment: v.comment,
@@ -105,11 +108,17 @@ export async function syncSlackRatings(opts: { from?: Date } = {}): Promise<Sync
         postedAt: v.postedAt,
         isInternal,
         raw: msg as unknown as Prisma.InputJsonValue,
-      };
-      const existing = await db.widgetRating.findUnique({ where: { ts: msg.ts }, select: { ts: true } });
-      await db.widgetRating.upsert({ where: { ts: msg.ts }, create: { ts: msg.ts, ...data }, update: data });
-      if (!existing) rowsAdded++;
+      });
       stats.kept++;
+    }
+    if (pageRows.length) {
+      const existing = new Set(
+        (await db.widgetRating.findMany({ where: { ts: { in: pageRows.map((r) => r.ts) } }, select: { ts: true } })).map((r) => r.ts),
+      );
+      const fresh = pageRows.filter((r) => !existing.has(r.ts));
+      const seen = pageRows.filter((r) => existing.has(r.ts));
+      if (fresh.length) rowsAdded += (await db.widgetRating.createMany({ data: fresh, skipDuplicates: true })).count;
+      if (seen.length) await db.$transaction(seen.map(({ ts, ...data }) => db.widgetRating.update({ where: { ts }, data })));
     }
     cursor = page.has_more ? page.response_metadata?.next_cursor || undefined : undefined;
   } while (cursor);

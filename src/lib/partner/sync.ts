@@ -104,13 +104,19 @@ export async function syncPartnerEvents(opts: { from?: Date; to?: Date } = {}): 
     const existing = new Set(
       (await db.partnerEvent.findMany({ where: { id: { in: rows.map((r) => r.row.id) } }, select: { id: true } })).map((r) => r.id),
     );
+    // New events go in one batch; events seen before (the 2-day overlap) are updated in place.
+    const toCreate: Prisma.PartnerEventCreateManyInput[] = [];
+    const toUpdate: Prisma.PartnerEventCreateManyInput[] = [];
     for (const { row, raw } of rows) {
       const isInternal = internalIds.has(row.shopId) || isInternalShop(rules, { shopDomain: row.shopDomain });
       const data = { ...row, isInternal, raw: raw as unknown as Prisma.InputJsonValue };
-      await db.partnerEvent.upsert({ where: { id: row.id }, create: data, update: data });
+      (existing.has(row.id) ? toUpdate : toCreate).push(data);
       stats.fetched++;
       stats.byType[row.type] = (stats.byType[row.type] ?? 0) + 1;
-      if (!existing.has(row.id)) stats.added++;
+    }
+    if (toCreate.length) stats.added += (await db.partnerEvent.createMany({ data: toCreate, skipDuplicates: true })).count;
+    if (toUpdate.length) {
+      await db.$transaction(toUpdate.map(({ id, ...data }) => db.partnerEvent.update({ where: { id }, data })));
     }
 
     hasNext = pageInfo.hasNextPage && edges.length > 0;

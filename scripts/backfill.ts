@@ -1,5 +1,5 @@
 // Backfill: runs the same sync code over a long range, then prints totals for the last 4 sprints.
-// Usage: npm run backfill -- --from 2026-04-01 [--only partner,slack,reviews]
+// Usage: npm run backfill -- --from 2026-01-01 [--to 2026-03-31] [--only partner,slack,reviews]
 import "dotenv/config";
 import { recomputeInternalFlags } from "@/lib/internal-stores-db";
 import { classifyActivations, computeKpis, type EventRow } from "@/lib/metrics/compute";
@@ -21,17 +21,21 @@ async function main() {
   const from = arg("from") ?? "2026-04-01";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new Error("--from must be YYYY-MM-DD");
   const only = new Set((arg("only") ?? "partner,slack,reviews").split(","));
+  const to = arg("to");
+  if (to && !/^\d{4}-\d{2}-\d{2}$/.test(to)) throw new Error("--to must be YYYY-MM-DD");
   const fromDate = new Date(`${from}T00:00:00+05:30`);
-  console.log(`Backfill from ${from} (IST)\n`);
+  // End of the --to day in IST (inclusive).
+  const toDate = to ? new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86_400_000 - 1) : undefined;
+  console.log(`Backfill from ${from}${to ? ` to ${to}` : ""} (IST)\n`);
 
   if (only.has("partner")) {
-    const o = await runSource("PARTNER_API", () => syncPartnerEvents({ from: fromDate }));
+    const o = await runSource("PARTNER_API", () => syncPartnerEvents({ from: fromDate, to: toDate }));
     console.log(`Partner API: ${o.status}${o.message ? ` – ${o.message}` : ""}`);
     o.notes?.forEach((n) => console.log(`  ${n}`));
   }
   if (only.has("slack")) {
     const o = await runSource("SLACK", async () => {
-      const r = await syncSlackRatings({ from: fromDate });
+      const r = await syncSlackRatings({ from: fromDate, to: toDate });
       if (r.stats.skippedSamples.length) {
         console.log("  Skipped messages (first 10):");
         r.stats.skippedSamples.slice(0, 10).forEach((s) => console.log(`    ${s.ts}: ${s.reason} – ${s.detail}`));

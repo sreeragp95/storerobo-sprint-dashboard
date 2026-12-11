@@ -5,7 +5,7 @@ export const SPRINT_LENGTH_DAYS = 14;
 /** Thursday 12 Nov 2026. Sprints run Thursday to Wednesday. */
 export const SPRINT_ANCHOR = "2026-11-12";
 /** Seed sprints back to the one that contains this date. */
-export const SEED_FROM = "2026-04-01";
+export const SEED_FROM = "2026-01-01";
 
 const DAY_MS = 86_400_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

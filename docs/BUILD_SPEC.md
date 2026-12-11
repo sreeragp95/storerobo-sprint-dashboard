@@ -91,7 +91,7 @@ Internal (test) stores:
 - A shop is internal if any rule matches it. A `WidgetRating` is internal if its shop domain matches a domain rule or belongs to a shop already marked internal from Partner data.
 - `isInternal` is set at sync time and recomputed for all rows when the rules change.
 
-Sprints: 14-day sprints running Thursday to Wednesday, anchored on Thursday 12 Nov 2026. Seed them back to the sprint that contains 2026-04-01 and forward to the sprint that contains today.
+Sprints: 14-day sprints running Thursday to Wednesday, anchored on Thursday 12 Nov 2026. Seed them back to the sprint that contains 2026-01-01 and forward to the sprint that contains today.
 
 ## 5. Metric definitions
 
@@ -173,7 +173,7 @@ Posted date: 2026-Dec-07 07:07:05 PM UTC
 - Lock: before syncing a source, if a `SyncRun` for that source has status `running` and started under 15 minutes ago, skip it and return a clear message ("Partner API sync already running, started 3 minutes ago"). Both routes use this lock. A run older than 15 minutes still marked `running` is treated as dead.
 - `vercel.json` cron: once a day at `30 0 * * *` (6:00 AM IST). Vercel Hobby allows one cron run a day, which is enough.
 - Check the current Vercel docs and set the sync routes' max duration within the plan's limit. Backfill does not run through these routes.
-- Backfill: a local script, `npm run backfill -- --from 2026-04-01`, that runs the same sync code over a long range.
+- Backfill: a local script, `npm run backfill -- --from 2026-01-01 [--to YYYY-MM-DD]`, that runs the same sync code over a long range. Data is backfilled from 2026-01-01.
 
 ## 7. Dashboard
 
