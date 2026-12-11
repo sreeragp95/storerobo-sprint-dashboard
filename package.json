@@ -14,7 +14,10 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "backfill": "tsx scripts/backfill.ts",
+    "demo:seed": "tsx scripts/demo-data.ts seed",
+    "demo:clear": "tsx scripts/demo-data.ts clear"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
