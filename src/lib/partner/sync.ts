@@ -116,7 +116,10 @@ export async function syncPartnerEvents(opts: { from?: Date; to?: Date } = {}): 
     }
     if (toCreate.length) stats.added += (await db.partnerEvent.createMany({ data: toCreate, skipDuplicates: true })).count;
     if (toUpdate.length) {
-      await db.$transaction(toUpdate.map(({ id, ...data }) => db.partnerEvent.update({ where: { id }, data })));
+      // Small parallel groups rather than one transaction, which can exceed the 5 s transaction limit.
+      for (let i = 0; i < toUpdate.length; i += 10) {
+        await Promise.all(toUpdate.slice(i, i + 10).map(({ id, ...data }) => db.partnerEvent.update({ where: { id }, data })));
+      }
     }
 
     hasNext = pageInfo.hasNextPage && edges.length > 0;

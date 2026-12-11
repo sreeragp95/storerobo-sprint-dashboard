@@ -118,7 +118,9 @@ export async function syncSlackRatings(opts: { from?: Date; to?: Date } = {}): P
       const fresh = pageRows.filter((r) => !existing.has(r.ts));
       const seen = pageRows.filter((r) => existing.has(r.ts));
       if (fresh.length) rowsAdded += (await db.widgetRating.createMany({ data: fresh, skipDuplicates: true })).count;
-      if (seen.length) await db.$transaction(seen.map(({ ts, ...data }) => db.widgetRating.update({ where: { ts }, data })));
+      for (let i = 0; i < seen.length; i += 10) {
+        await Promise.all(seen.slice(i, i + 10).map(({ ts, ...data }) => db.widgetRating.update({ where: { ts }, data })));
+      }
     }
     cursor = page.has_more ? page.response_metadata?.next_cursor || undefined : undefined;
   } while (cursor);
