@@ -1,0 +1,576 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <title>Recent changes to Shopify's platform</title>
+    <link>https://shopify.dev/changelog</link>
+    <description>Shopify's developer changelog documents all changes to Shopify's platform. Find the latest news and learn about new platform opportunities.</description>
+    <language>en-us</language>
+    <ttl>40</ttl>
+    <pubDate>Fri, 11 Dec 2026 17:00:00 +0000</pubDate>
+    <lastBuildDate>Fri, 11 Dec 2026 17:00:00 +0000</lastBuildDate>
+    <category>Changelog</category>
+    <atom:link rel="self" type="application/rss+xml" href="https://shopify.dev/changelog/feed.xml"/>
+  <item>
+    <title>Read created and updated sources with CollectionUpdatePayload.changes in API version 2027-01</title>
+    <description><![CDATA[ <div class=""><p>As of API version <code>2027-01</code> in the GraphQL Admin API, the <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionUpdatePayload#field-CollectionUpdatePayload.fields.changes" target="_blank" class="body-link"><code>CollectionUpdatePayload.changes</code></a> field returns the sources that a <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/collectionUpdate" target="_blank" class="body-link"><code>collectionUpdate</code></a> mutation created or explicitly updated, along with the inclusion and exclusion conditions created on each source. The change is additive, so existing <code>collectionUpdate</code> calls keep working as before and you don't need to take action.</p>
+<h2>What changed</h2>
+<p>API version <code>2027-01</code> adds a nullable <code>changes</code> field to <code>CollectionUpdatePayload</code>. It returns a <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionChanges" target="_blank" class="body-link"><code>CollectionChanges</code></a> object with two lists:</p>
+<ul>
+<li><code>createdSources</code>: sources created by the mutation, in <code>sourcesToCreate</code> input order rather than source <code>position</code>. Links to existing shareable sources (<code>shareableSource</code>) aren't included.</li>
+<li><code>updatedSources</code>: sources listed in <code>sourcesToUpdate</code>, in input order rather than source <code>position</code>. This includes updates that don't add new conditions, such as renaming a source, editing an existing condition in place, or deleting a condition on a source that remains on the collection. If an update empties a source and the collection removes it, that source is omitted from <code>updatedSources</code>.</li>
+</ul>
+<p>Each entry in both lists is a <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionSourceChanges" target="_blank" class="body-link"><code>CollectionSourceChanges</code></a> object with three fields:</p>
+<ul>
+<li><code>source</code>: the created or updated <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionSource" target="_blank" class="body-link"><code>CollectionSource</code></a>.</li>
+<li><code>createdInclusionConditions</code>: newly created <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionSourceInclusionCondition" target="_blank" class="body-link"><code>CollectionSourceInclusionCondition</code></a> entries, in <code>inclusion.conditions</code> or <code>inclusion.conditionsToCreate</code> input order. Empty when none were created.</li>
+<li><code>createdExclusionConditions</code>: newly created <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionSourceExclusionCondition" target="_blank" class="body-link"><code>CollectionSourceExclusionCondition</code></a> entries, in <code>exclusion.conditions</code> or <code>exclusion.conditionsToCreate</code> input order. Empty when none were created.</li>
+</ul>
+<p>Key behaviors to know:</p>
+<ul>
+<li><code>changes</code> is <code>null</code> if the mutation fails or uses the deprecated <code>input</code> argument instead of <code>collection</code>.</li>
+<li>Only newly created conditions are returned. Existing conditions, in-place condition edits, internal sub-collection reference rows, and mirrored legacy rules aren't included.</li>
+<li>Collection-only updates and link-only updates return empty <code>createdSources</code> and <code>updatedSources</code> lists.</li>
+<li>Conditions referencing a metafield definition or single-metaobject entry that your app doesn't have permission to read are omitted, while preserving the order of the remaining readable conditions. Because of this, a returned condition list can be shorter than your input.</li>
+<li><code>CollectionCreatePayload</code> doesn't include <code>changes</code>.</li>
+</ul>
+<p>For example, this mutation creates or updates sources on a collection and selects the created source and condition IDs from the same response:</p>
+<pre><code class="language-graphql">mutation UpdateCollectionSources($collection: CollectionUpdateInput!) {
+  collectionUpdate(collection: $collection) {
+    changes {
+      createdSources {
+        source {
+          id
+          title
+        }
+        createdInclusionConditions {
+          id
+        }
+        createdExclusionConditions {
+          id
+        }
+      }
+      updatedSources {
+        source {
+          id
+          title
+        }
+        createdInclusionConditions {
+          id
+        }
+        createdExclusionConditions {
+          id
+        }
+      }
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}
+</code></pre>
+<p>This example uses the <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/input-objects/CollectionUpdateInput" target="_blank" class="body-link"><code>collection</code></a> argument so <code>changes</code> is populated, and returns each new source and condition ID in input order without a follow-up query.</p>
+<h2>Who's affected</h2>
+<p>This change applies to apps that manage collection sources with the <code>collectionUpdate</code> mutation in the GraphQL Admin API, using the <code>collection</code> argument and the <code>write_products</code> access scope (along with <code>read_products</code> for the returned source and condition types). The <code>changes</code> field is available in API version <code>2027-01</code> and later. Earlier API versions don't include it.</p>
+<p>If your app doesn't update collection sources, uses only <code>collectionCreate</code>, or still sends the deprecated <code>input</code> argument, you're not affected.</p>
+<h2>Why this matters</h2>
+<p>Before API version <code>2027-01</code>, <code>collectionUpdate</code> returned the updated collection without identifying which sources or conditions were newly created. To get IDs for later <code>sourcesToUpdate</code>, <code>sourcesToDelete</code>, or condition edits, apps had to match sources by title, which doesn't have to be unique, or diff collection reads before and after the mutation, which can break on retries or concurrent edits.</p>
+<p>With <code>CollectionUpdatePayload.changes</code>, you get the created sources, updated sources, and newly created conditions in input order directly from the mutation response.</p>
+<h2>What to do</h2>
+<p>Existing <code>collectionUpdate</code> mutations keep working on every API version. To read newly created source and condition IDs from <code>collectionUpdate</code>:</p>
+<ol>
+<li>Find code that matches newly created sources by title or queries the collection before and after <code>collectionUpdate</code> to infer new IDs.</li>
+<li>Update your app to API version <code>2027-01</code>, pass <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/input-objects/CollectionUpdateInput" target="_blank" class="body-link"><code>CollectionUpdateInput</code></a> via the <code>collection</code> argument rather than <code>input</code>, and select <code>changes</code> in the payload.</li>
+<li>Check for a <code>null</code> <code>changes</code> object when <code>userErrors</code> is non-empty, and don't assume condition list length matches input length if your mutation can create conditions on metaobjects or metafield definitions your app can't read.</li>
+<li>Test the mutation on a development store with <code>sourcesToCreate</code> and <code>sourcesToUpdate</code>, and confirm that <code>createdSources</code>, <code>updatedSources</code>, and their condition lists match your input order.</li>
+</ol>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionUpdatePayload#field-CollectionUpdatePayload.fields.changes" target="_blank" class="body-link"><code>CollectionUpdatePayload.changes</code> field reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionChanges" target="_blank" class="body-link"><code>CollectionChanges</code> object reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionSourceChanges" target="_blank" class="body-link"><code>CollectionSourceChanges</code> object reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/collectionUpdate" target="_blank" class="body-link"><code>collectionUpdate</code> mutation reference</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 17:00:00 +0000</pubDate>
+    <atom:published>2026-12-11T17:00:00.000Z</atom:published>
+    <atom:updated>2026-12-11T17:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>GraphQL Admin API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/read-created-and-updated-sources-with-collectionupdatepayload-changes</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/read-created-and-updated-sources-with-collectionupdatepayload-changes</guid>
+  </item><item>
+    <title>Add linkedCollections field to CollectionSource in API version 2027-01</title>
+    <description><![CDATA[ <div class=""><p>As of API version <code>2027-01</code> in the GraphQL Admin API, the <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionSource#field-CollectionSource.fields.linkedCollections" target="_blank" class="body-link"><code>CollectionSource.linkedCollections</code></a> connection returns the collections that use a collection source. This change is additive, so existing queries keep working and you don't need to take action.</p>
+<h2>What changed</h2>
+<p>API version <code>2027-01</code> adds a paginated <code>linkedCollections</code> connection to the <code>CollectionSource</code> interface, inherited by <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionConditionsSource" target="_blank" class="body-link"><code>CollectionConditionsSource</code></a> and <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionSubCollectionsSource" target="_blank" class="body-link"><code>CollectionSubCollectionsSource</code></a>:</p>
+<ul>
+<li>Results are ordered by collection creation time, oldest first, with collection ID as the tie-breaker.</li>
+<li>Standard cursor pagination arguments (<code>first</code>, <code>after</code>, <code>last</code>, <code>before</code>) are supported.</li>
+<li>For a <code>CollectionSubCollectionsSource</code>, <code>linkedCollections</code> returns the collections that own the source, not the sub-collections it references.</li>
+</ul>
+<p>For example, this query lists an app's shareable collection sources along with the collections using each source:</p>
+<pre><code class="language-graphql">query SourcesWithLinkedCollections($appId: ID!) {
+  collectionConditionsSources(appId: $appId, first: 10) {
+    nodes {
+      id
+      title
+      linkedCollections(first: 10) {
+        nodes {
+          id
+          title
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<p>This query lets you show merchants which collections will be affected before you update or delete a shared source, without scanning every collection in the shop.</p>
+<h2>Who's affected</h2>
+<p>This change applies to apps that manage collection sources in the GraphQL Admin API using the <code>read_products</code> access scope. The <code>linkedCollections</code> field is available in API version <code>2027-01</code> and later. Earlier API versions don't include it.</p>
+<p>If your app doesn't work with collection sources, you're not affected and no action is required.</p>
+<h2>What to do</h2>
+<p><code>linkedCollections</code> is an additive field, so existing queries keep working on every API version.</p>
+<p>To show merchants which collections use a source:</p>
+<ol>
+<li>Find code that scans every collection in the shop to work out which collections use a given source.</li>
+<li>Update your app to API version <code>2027-01</code> and select <code>linkedCollections</code> on the source instead. Page with <code>first</code> and <code>after</code> until <code>pageInfo.hasNextPage</code> is <code>false</code>.</li>
+<li>Test on a development store: link one shareable source to two or more collections, then run the query from the example above.</li>
+<li>Confirm that <code>linkedCollections</code> returns each of those collections, oldest first.</li>
+</ol>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionSource#field-CollectionSource.fields.linkedCollections" target="_blank" class="body-link"><code>CollectionSource.linkedCollections</code> field reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionConditionsSource" target="_blank" class="body-link"><code>CollectionConditionsSource</code> object reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionSubCollectionsSource" target="_blank" class="body-link"><code>CollectionSubCollectionsSource</code> object reference</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 17:00:00 +0000</pubDate>
+    <atom:published>2026-12-11T17:00:00.000Z</atom:published>
+    <atom:updated>2026-12-11T17:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>GraphQL Admin API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/add-linkedcollections-field-to-collectionsource</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/add-linkedcollections-field-to-collectionsource</guid>
+  </item><item>
+    <title>Write-off order balances with the GraphQL Admin API and Customer Account API </title>
+    <description><![CDATA[ <div class=""><p><strong>Write off order balances with the GraphQL Admin API</strong></p>
+<p>As of API version 2027-01, the GraphQL Admin API adds the <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/orderCreateWriteOff" target="_blank" class="body-link"><code>orderCreateWriteOff</code></a> and <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/orderReverseWriteOffs" target="_blank" class="body-link"><code>orderReverseWriteOffs</code></a> mutations, plus new fields that let you read write-offs on orders. You can use these to waive all or part of an order’s outstanding balance that a merchant chooses not to collect, without recording a payment. The Customer Account API also exposes the total written-off amount on an order so customers can see it.</p>
+<p>Merchants can already waive balances in the Shopify admin, so orders that your app reads might already include write-offs. If your app reconciles orders, such as an ERP or accounting app, then record the <code>WriteOffSale</code> entries in each order’s sales agreements. In earlier API versions, these sales appear as <code>UnknownSale</code> with the <code>UNKNOWN</code> line type.</p>
+<p>To read write-offs, your app needs only the <code>read_orders</code> <a href="https://shopify.dev/docs/api/usage/access-scopes" target="_blank" class="body-link">access scope</a>. To create or reverse write-offs, request the <code>write_order_write_offs</code> access scope.</p>
+<p>No action is required. If you want to support write-offs in your app, or reconcile them correctly, see <a href="https://shopify.dev/docs/apps/build/orders-fulfillment/order-management-apps/write-off-order-balances" target="_blank" class="body-link">Write off order balances</a> to learn how to write off balances, record write-offs, handle reversals, and subscribe to write-off changes with Events.</p>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 17:00:00 +0000</pubDate>
+    <atom:published>2026-12-11T17:00:00.000Z</atom:published>
+    <atom:updated>2026-12-11T17:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>Customer Account API</category>
+    <category>GraphQL Admin API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/write-offs-in-the-graphql-admin-and-customer-api</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/write-offs-in-the-graphql-admin-and-customer-api</guid>
+  </item><item>
+    <title>Polaris 2.1-r.c available to test</title>
+    <description><![CDATA[ <div class=""><p>The Polaris 2.1 release candidate brings new picker, field, and table components; adds selection, sorting, filters, and nested rows to the table component; fixes many accessibility and layout bugs; and raises the minimum supported browsers. It's now available to test.</p>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 15:00:00 +0000</pubDate>
+    <atom:published>2026-12-11T15:00:00.000Z</atom:published>
+    <atom:updated>2026-12-11T16:58:21.000Z</atom:updated>
+    <category>Polaris</category>
+    <category>New</category>
+    <category>2026-12</category>
+    <link>https://shopify.dev/changelog/polaris-2-1-r-c-1</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/polaris-2-1-r-c-1</guid>
+  </item><item>
+    <title>New `blog_reference` and `list.blog_reference` metafield definition types</title>
+    <description><![CDATA[ <div class=""><p>As of API version 2027-01, metafields can reference blogs in the shop's online store. The GraphQL Admin API and the Storefront API support two new metafield definition types, <code>blog_reference</code> and <code>list.blog_reference</code>. No action is required.</p>
+<h2>What changed</h2>
+<ul>
+<li><code>blog_reference</code> stores one blog, and <code>list.blog_reference</code> stores a list of blogs. A value is the GID of a blog in the same shop, such as <code>gid://shopify/Blog/123</code>.</li>
+<li>Only Shopify blogs are supported: the blogs that a merchant manages in <strong>Online Store &gt; Blog posts</strong>. You can't reference a blog on another platform, such as a WordPress GUID. To link to an external blog, use a <code>url</code> metafield.</li>
+<li><code>Blog</code> is now a member of the <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/unions/MetafieldReference" target="_blank" class="body-link"><code>MetafieldReference</code></a> union, so a metafield's <code>reference</code> and <code>references</code> fields return the blog.</li>
+<li>In Liquid, the metafield's <code>value</code> is a <a href="https://shopify.dev/docs/api/liquid/objects/blog" target="_blank" class="body-link"><code>blog</code></a> object, or a list of blogs.</li>
+</ul>
+<h2>Example use cases</h2>
+<ul>
+<li><strong>Product guides:</strong> link a product to the blog that holds its care guides or how-to articles, and show the latest articles on the product page.</li>
+<li><strong>Collection stories:</strong> link a collection to one or more blogs, for example a &quot;Lookbook&quot; blog for a seasonal collection.</li>
+</ul>
+<h2>What to do</h2>
+<p>Create a definition with <code>type: &quot;blog_reference&quot;</code> or <code>type: &quot;list.blog_reference&quot;</code>, set values with <code>metafieldsSet</code>, and read the blog with a <code>... on Blog</code> fragment:</p>
+<pre><code class="language-graphql">query {
+  product(id: &quot;gid://shopify/Product/1&quot;) {
+    metafield(namespace: &quot;custom&quot;, key: &quot;related_blog&quot;) {
+      reference {
+        ... on Blog {
+          title
+          handle
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<p>For a <code>list.blog_reference</code> metafield, query <code>references(first: 10)</code> instead of <code>reference</code>.</p>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/apps/build/metafields/list-of-data-types" target="_blank" class="body-link">List of metafield data types</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/metafieldDefinitionCreate" target="_blank" class="body-link"><code>metafieldDefinitionCreate</code></a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 15:00:00 +0000</pubDate>
+    <atom:published>2026-12-11T15:00:00.000Z</atom:published>
+    <atom:updated>2026-12-11T15:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>GraphQL Admin API</category>
+    <category>Liquid</category>
+    <category>Metafields and metaobjects</category>
+    <category>Storefront API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/new-metafield-definition-types-in-graphql-blog_reference-list-blog_reference</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/new-metafield-definition-types-in-graphql-blog_reference-list-blog_reference</guid>
+  </item><item>
+    <title>Search metaobjects in Shopify Functions</title>
+    <description><![CDATA[ <div class=""><p>Starting in API version <code>2027-01</code>, you can use the new <code>metaobjects</code> field on <code>Shop</code> in a function’s input query to read and search multiple entries of an app-owned metaobject type. This is an additive change, so existing functions on earlier versions keep working without changes.</p>
+<h2>What changed</h2>
+<p>Before API version <code>2027-01</code>, the <code>metaobject</code> field returned a single entry, by its <code>handle</code> or <code>id</code>. The new <a href="https://shopify.dev/docs/api/functions/2027-01/cart-transform#Input.fields.shop.metaobjects" target="_blank" class="body-link"><code>metaobjects</code> field in cart transform input queries</a> searches entries of one app-owned metaobject type and returns up to 20 of them in ascending <code>handle</code> order.</p>
+<p>The <code>metaobjects</code> field takes these arguments:</p>
+<ul>
+<li><code>type</code>: An app-owned metaobject type, such as <code>$app:shipping-rule</code>.</li>
+<li><code>query</code>: Optional. Filters entries by <code>handle</code> or <code>id</code>, such as <code>handle:qc-*</code> for handles that start with <code>qc-</code>. You can combine terms with <code>AND</code> and <code>OR</code>.</li>
+<li><code>first</code>: The number of entries to return, from <code>1</code> to <code>20</code>.</li>
+</ul>
+<p>The field rejects other search terms, such as <code>fields.{key}:{value}</code> filters. When the field rejects a query, the function run fails with an <code>InputQueryFieldError</code> error.</p>
+<p>The <code>Metaobject</code> object also has a new <code>id</code> field that returns the entry’s global ID.</p>
+<p>This change lets you search app-owned metaobjects directly in the function input query instead of managing separate lookups.</p>
+<h2>Who's affected</h2>
+<p>This change applies to functions of every Function API on API version <code>2027-01</code> or later. On earlier API versions, only the existing <code>metaobject</code> field is available.</p>
+<p>If your app doesn’t own the metaobject type that you pass to <code>metaobjects</code>, the field returns an empty list.</p>
+<h2>What to do</h2>
+<p>No action is required for existing functions. They keep working as they do today.</p>
+<p>To use <code>metaobjects</code> and the new <code>Metaobject.id</code> field, update your function to API version <code>2027-01</code>, then add <code>metaobjects</code> to its input query:</p>
+<pre><code class="language-graphql">query RunInput {
+  shop {
+    shippingRules: metaobjects(type: &quot;$app:shipping-rule&quot;, query: &quot;handle:qc-*&quot;, first: 10) {
+      handle
+      threshold: field(key: &quot;threshold&quot;) {
+        jsonValue
+      }
+    }
+  }
+}
+</code></pre>
+<p>This query reads the shipping rules whose <code>handle</code> starts with <code>qc-</code> and returns each entry’s <code>handle</code> and <code>threshold</code> field. Replace the metaobject <code>type</code>, the <code>query</code>, and the <code>field</code> key with the values that your app uses.</p>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/apps/build/functions/input-queries/search-metaobjects-input-queries" target="_blank" class="body-link">Search metaobjects in input queries</a></li>
+<li><a href="https://shopify.dev/docs/apps/build/metaobjects#app-owned-metaobjects" target="_blank" class="body-link">App-owned metaobjects</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Fri, 11 Dec 2026 14:00:00 +0000</pubDate>
+    <atom:published>2026-12-11T14:00:00.000Z</atom:published>
+    <atom:updated>2026-12-11T14:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>Functions</category>
+    <category>Metafields and metaobjects</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/search-metaobjects-in-shopify-functions</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/search-metaobjects-in-shopify-functions</guid>
+  </item><item>
+    <title>Multiple payment accounts for third-party payment providers</title>
+    <description><![CDATA[ <div class=""><p>Payment apps can now support a separate payment account for each business entity in a merchant’s store. When you opt in, merchants can use the same third-party payment provider across their business entities, and Shopify routes payments to the corresponding account.</p>
+<p>This capability is available in the <a href="https://shopify.dev/docs/api/payments-apps/2027-01" target="_blank" class="body-link"><code>2027-01</code> release candidate</a> of the Payments Apps API.</p>
+<p>To adopt multi-account support:</p>
+<ol>
+<li>Opt in by enabling <code>supports_multiple_gateways</code> in your app configuration.</li>
+<li>Preserve the <code>gateway_reference</code> value provided during onboarding and pass it as <code>gatewayReference</code> to <code>paymentsAppConfigure</code>.</li>
+<li>Use the returned <code>paymentsAppConfiguration.redirectUrl</code> to send merchants back to the correct payment settings in the Shopify admin.</li>
+<li>Use <code>external_handle</code> in payment and verification session requests to identify the payment account.</li>
+</ol>
+<p>Update both your Payments Apps API requests and your payment extension’s API version to <code>2027-01</code> to use this feature.</p>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/api/payments-apps/2027-01" target="_blank" class="body-link">Payments Apps API reference</a></li>
+<li><a href="https://shopify.dev/docs/apps/build/payments/onboard-a-merchant-payments-extension#step-3-complete-provider-authorization-and-configuration" target="_blank" class="body-link">Onboard a merchant to a payments extension</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Thu, 10 Dec 2026 17:00:00 +0000</pubDate>
+    <atom:published>2026-12-10T17:00:00.000Z</atom:published>
+    <atom:updated>2026-12-10T17:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>Payments Apps API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/multiple-payment-accounts-for-third-party-payment-providers</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/multiple-payment-accounts-for-third-party-payment-providers</guid>
+  </item><item>
+    <title>`LineItem` now includes `returnPromises`</title>
+    <description><![CDATA[ <div class=""><p>As of GraphQL Admin API version <code>2027-01</code>, the <code>LineItem</code> object has a <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/LineItem#field-LineItem.fields.returnPromises" target="_blank" class="body-link"><code>returnPromises</code></a> field. It returns the return terms that applied to the line item when it was added to the order, so your app can show or honor the terms the customer was offered.</p>
+<p><code>returnPromises</code> is a list of <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/unions/ReturnPromise" target="_blank" class="body-link"><code>ReturnPromise</code></a> objects, one for each term:</p>
+<ul>
+<li><code>ReturnWindowPromise</code>: the number of days in the return window, when the window starts, and whether it extends to the next business day if the window ends on a weekend or public holiday.</li>
+<li><code>ReturnablePromise</code>: whether the item can be returned.</li>
+<li><code>ReturnShippingFeeFixedAmountPromise</code>: a fixed return shipping fee.</li>
+<li><code>RestockingFeePercentagePromise</code>: a restocking fee, as a percentage of the item's cost.</li>
+</ul>
+<p>The list is empty when no return terms were recorded for the line item. Reading <code>returnPromises</code> requires the <code>read_orders</code>, <code>read_marketplace_orders</code> or <code>read_buyer_membership_orders</code> access scope.</p>
+</div> ]]></description>
+    <pubDate>Thu, 10 Dec 2026 15:00:00 +0000</pubDate>
+    <atom:published>2026-12-10T15:00:00.000Z</atom:published>
+    <atom:updated>2026-12-10T15:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>GraphQL Admin API</category>
+    <link>https://shopify.dev/changelog/lineitem-now-includes-returnpromises</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/lineitem-now-includes-returnpromises</guid>
+  </item><item>
+    <title>Declarative collection reorders with operation in API version 2027-01</title>
+    <description><![CDATA[ <div class=""><p>As of API version <code>2027-01</code>, the <code>collectionReorderProducts</code> mutation accepts a new <code>operation</code> argument that lets you describe the final order of products in a manually sorted collection. You don’t need to read the collection’s order first, and one request covers up to 1,000 products instead of 250. The change is additive: the <code>moves</code> argument keeps working as before, and you don’t need to take action.</p>
+<h2>What changed</h2>
+<p>In API version <code>2027-01</code>, <code>collectionReorderProducts</code> takes an optional <code>operation</code> argument of type <code>CollectionReorderOperationInput</code>. You send exactly one kind of reorder in <code>operation</code>:</p>
+<ul>
+<li><code>toPosition</code> takes one list of products and one place: <code>{ productIds: [A, B], at: { edge: TOP } }</code>. The products move as a block, in the order that you list them, to the top, the bottom (<code>at: { edge: BOTTOM }</code>), or an index (<code>at: { index: 10 }</code>).</li>
+<li><code>toIndexes</code> takes a product and an index for each entry: <code>[{ productId: A, index: 0 }, { productId: B, index: 3 }]</code>. Each product gets its own final, zero-based index. All entries apply together, so their order doesn’t matter. Products that you don’t list keep their relative order.</li>
+</ul>
+<p>Shopify resolves <code>operation</code> against the collection’s order when the reorder job runs, so the result doesn’t depend on what you read earlier from the collection. An index past the end of the list puts the products at the bottom, and products that aren’t in the collection are skipped. A request that wouldn’t change the order writes nothing.</p>
+<p>An <code>operation</code> request accepts up to 1,000 products, compared with 250 for <code>moves</code>. The mutation returns these user errors before it starts a job:</p>
+<ul>
+<li><code>DUPLICATE_PRODUCT</code> when a product is listed more than once.</li>
+<li><code>POSITION_COLLISION</code> when two <code>toIndexes</code> entries have the same index.</li>
+<li><code>INVALID_POSITION</code> when an index is negative.</li>
+</ul>
+<p>A request sends either <code>moves</code> or <code>operation</code>, not both. Like <code>moves</code>, <code>operation</code> runs as an asynchronous <code>Job</code>.</p>
+<h2>Who’s affected</h2>
+<p>This change applies to apps that reorder products in manually sorted collections with <code>collectionReorderProducts</code> and the <code>write_products</code> access scope. <code>operation</code> is available in API version <code>2027-01</code> and later. Earlier API versions don’t include it, and <code>moves</code> behaves the same in every version.</p>
+<p>If your app doesn’t reorder collection products, you’re not affected. Collections that aren’t manually sorted still return the existing error for a reorder, with <code>moves</code> or with <code>operation</code>.</p>
+<h2>Why this matters</h2>
+<p>With <code>moves</code>, you describe each step: you read the collection’s current order, compute a sequence of moves, and send them in the order they apply. Apps that keep a collection sorted by their own rules, such as pushing sold-out products to the bottom, often send moves that change nothing, and those requests still write.</p>
+<p>With <code>operation</code>, you send the order you want. You don’t need to read the collection first, a request that’s already satisfied writes nothing, and one request covers up to 1,000 products instead of 250.</p>
+<h2>What to do</h2>
+<p>Apps that use <code>moves</code> keep working on every API version. Adopting <code>operation</code> saves your app the read of the collection’s order and cuts the number of reorder requests. To adopt <code>operation</code>:</p>
+<ol>
+<li>Find the code that reads a collection’s order and builds <code>moves</code> to reorder it.</li>
+<li>Update your app to API version <code>2027-01</code>, and replace that code with one <code>toPosition</code> or <code>toIndexes</code> request. For an example of each, see <a href="https://shopify.dev/docs/apps/build/product-merchandising/products-and-collections/reorder-products-by-position" target="_blank" class="body-link">Reorder products in collections by position</a>.</li>
+<li>Test the change on a development store with a manually sorted collection.</li>
+<li>Poll the returned job until <code>done</code> is <code>true</code>, then read the collection’s products in <code>MANUAL</code> order to confirm the result.</li>
+</ol>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/mutations/collectionReorderProducts" target="_blank" class="body-link"><code>collectionReorderProducts</code> mutation reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/input-objects/CollectionReorderOperationInput" target="_blank" class="body-link"><code>CollectionReorderOperationInput</code> reference</a></li>
+<li><a href="https://shopify.dev/docs/apps/build/product-merchandising/products-and-collections/reorder-products-by-position" target="_blank" class="body-link">Reorder products in collections by position</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Thu, 10 Dec 2026 13:00:00 +0000</pubDate>
+    <atom:published>2026-12-10T13:00:00.000Z</atom:published>
+    <atom:updated>2026-12-10T22:56:32.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>GraphQL Admin API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/declarative-collection-reorders-with-operation</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/declarative-collection-reorders-with-operation</guid>
+  </item><item>
+    <title>Mastercard Transaction Link Identifier in the Payments Apps API</title>
+    <description><![CDATA[ <div class=""><p>Mastercard returns a Transaction Link Identifier (TLID) when it processes a card payment or a card verification. Shopify uses the TLID to link later merchant-initiated payments, such as subscription renewals, to the original payment or verification.</p>
+<p>As of API version <code>2027-01</code>, you can send the TLID to Shopify:</p>
+<ul>
+<li><a href="https://shopify.dev/docs/api/payments-apps/2027-01/mutations/paymentSessionResolve" target="_blank" class="body-link"><code>paymentSessionResolve</code></a> has a new optional <code>transactionLinkId</code> argument, in addition to <code>networkTransactionId</code>.</li>
+<li><a href="https://shopify.dev/docs/api/payments-apps/2027-01/input-objects/VerificationSessionCardInput" target="_blank" class="body-link"><code>VerificationSessionCardInput</code></a> has a new optional <code>transactionLinkId</code> field, which you send in the <code>card</code> argument of <code>verificationSessionResolve</code>.</li>
+</ul>
+<p>A TLID has 22 characters that can include letters, digits, <code>-</code>, and <code>_</code>. If a value uses a different format, then Shopify ignores it and still resolves the session. An invalid or missing TLID never causes a payment or a verification to fail.</p>
+<p>Both <code>transactionLinkId</code> fields are optional. If your payments app processes Mastercard transactions and you want Shopify to associate subsequent merchant-initiated payments with the original Mastercard payment or verification, update your app to pass the TLID. If your app doesn't process Mastercard payments, then you don't need to change it.</p>
+</div> ]]></description>
+    <pubDate>Thu, 10 Dec 2026 11:00:00 +0000</pubDate>
+    <atom:published>2026-12-10T11:00:00.000Z</atom:published>
+    <atom:updated>2026-12-10T11:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>Update</category>
+    <category>Payments Apps API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/mastercard-transaction-link-identifier-in-the-payments-apps-api</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/mastercard-transaction-link-identifier-in-the-payments-apps-api</guid>
+  </item><item>
+    <title>New custom apps must enable access to protected customer data</title>
+    <description><![CDATA[ <div class=""><p>Starting today, all apps need access to protected customer data before they can read customer data with Shopify's APIs. You can enable access for your app in the Dev Dashboard.</p>
+<h2>What changed</h2>
+<p>Partner custom apps and apps built for your own organization's stores used to receive protected customer data access automatically. New custom apps now require you to enable access across two levels:</p>
+<ul>
+<li><strong>Level 1</strong>: Gives your app access to protected customer data, such as customers and orders.</li>
+<li><strong>Level 2</strong>: Gives your app access to specific customer fields, including name, email, phone, and address. Your app needs level 1 access before it can access level 2 fields.</li>
+</ul>
+<p>If your app requests protected customer data without access, then the request returns an access denied error. This requirement applies to all API versions.</p>
+<h2>Who's affected</h2>
+<p>This change affects custom apps created on or after December 10, 2026:</p>
+<ul>
+<li>Apps that you build as a partner with custom distribution.</li>
+<li>Apps that you build in the Dev Dashboard for your own organization's stores.</li>
+</ul>
+<p>Custom apps created before December 10, 2026 keep their existing access. Public apps still request access and submit for review as before.</p>
+<h2>What to do</h2>
+<p>If your app uses protected customer data, then enable the levels and fields that it needs:</p>
+<ol>
+<li>From the Dev Dashboard, select your app.</li>
+<li>Go to <strong>Settings</strong> &gt; <strong>Access requests</strong>.</li>
+<li>Under <strong>Protected customer data access</strong>, click <strong>Manage</strong>.</li>
+<li>Select the customer data that your app needs, and then click <strong>Request access</strong>.</li>
+</ol>
+<p>Shopify grants access right away, without a review. If your app already has access, then the page shows <strong>Included by default</strong>.</p>
+<p>To limit the impact of compromised app tokens, enable only the access levels and fields that your app needs.</p>
+<p>For details, see <a href="https://shopify.dev/docs/apps/launch/protected-customer-data#request-access-for-a-custom-app" target="_blank" class="body-link">Request access for a custom app</a>.</p>
+</div> ]]></description>
+    <pubDate>Thu, 10 Dec 2026 00:00:00 +0000</pubDate>
+    <atom:published>2026-12-10T00:00:00.000Z</atom:published>
+    <atom:updated>2026-12-10T00:00:00.000Z</atom:updated>
+    <category>API</category>
+    <category>Update</category>
+    <category>Admin REST API</category>
+    <category>GraphQL Admin API</category>
+    <link>https://shopify.dev/changelog/new-custom-apps-must-enable-access-to-protected-customer-data</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/new-custom-apps-must-enable-access-to-protected-customer-data</guid>
+  </item><item>
+    <title>Read variant-scoped collection membership with memberships in API version 2027-01</title>
+    <description><![CDATA[ <div class=""><p>As of API version <code>2027-01</code>, the <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Collection#field-Collection.fields.memberships" target="_blank" class="body-link"><code>Collection.memberships</code></a> and <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Product#field-Product.fields.collectionMemberships" target="_blank" class="body-link"><code>Product.collectionMemberships</code></a> connections tell you whether a whole product is in a collection or only some of its variants, and which variants. Both connections work in bulk operations. You can also check whether a specific variant belongs to a collection directly using <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Collection#field-Collection.fields.hasVariant" target="_blank" class="body-link"><code>Collection.hasVariant</code></a> and <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/ProductVariant#field-ProductVariant.fields.inCollection" target="_blank" class="body-link"><code>ProductVariant.inCollection</code></a>. The change is additive, so <code>Collection.products</code>, <code>Product.collections</code>, <code>Product.inCollection</code>, and <code>Collection.hasProduct</code> keep working as before and you don't need to take action.</p>
+<h2>What changed</h2>
+<p>API version <code>2027-01</code> adds two connections that return <a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionMembership" target="_blank" class="body-link"><code>CollectionMembership</code></a> entries:</p>
+<ul>
+<li><code>Collection.memberships</code> returns one entry for each product in the collection.</li>
+<li><code>Product.collectionMemberships</code> returns one entry for each collection that the product is in.</li>
+</ul>
+<p>Each entry is one of two types:</p>
+<ul>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionProductMembership" target="_blank" class="body-link"><code>CollectionProductMembership</code></a>: the whole product is in the collection.</li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/CollectionProductVariantMembership" target="_blank" class="body-link"><code>CollectionProductVariantMembership</code></a>: only some of the product's variants are in the collection. Its <code>variants</code> connection returns those variants in product variant position order.</li>
+</ul>
+<p>An entry is a <code>CollectionProductVariantMembership</code> whenever the product is in the collection only through its variants. If any source includes the whole product, the entry is a <code>CollectionProductMembership</code>.</p>
+<p>Both types implement the <code>CollectionMembership</code> interface, which has these fields:</p>
+<ul>
+<li><code>id</code>: the membership ID. You can look it up with <code>node</code> or <code>nodes</code>, and it doesn't change when the product leaves the collection and joins again.</li>
+<li><code>collection</code> and <code>product</code>: the two sides of the membership.</li>
+<li><code>createdAt</code>: when the product's current membership in the collection started.</li>
+</ul>
+<p>For example, this query reads a collection's memberships and the included variants of each variant-scoped membership:</p>
+<pre><code class="language-graphql">query {
+  collection(id: &quot;gid://shopify/Collection/1&quot;) {
+    memberships(first: 50) {
+      nodes {
+        __typename
+        product { id }
+        ... on CollectionProductVariantMembership {
+          variants(first: 50) {
+            nodes { id }
+          }
+        }
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}
+</code></pre>
+<p>API version <code>2027-01</code> also adds two boolean fields that mirror <code>Collection.hasProduct</code> and <code>Product.inCollection</code> at the variant level:</p>
+<ul>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Collection#field-Collection.fields.hasVariant" target="_blank" class="body-link"><code>Collection.hasVariant</code></a> takes a <code>ProductVariant</code> id and returns <code>true</code> if the variant is in the collection, or <code>false</code> if it isn't or if the variant doesn't exist.</li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/ProductVariant#field-ProductVariant.fields.inCollection" target="_blank" class="body-link"><code>ProductVariant.inCollection</code></a> takes a <code>Collection</code> id and returns <code>true</code> if the variant is in that collection, or <code>false</code> if it isn't or if the collection doesn't exist.</li>
+</ul>
+<p>Both fields check effective membership: they return <code>true</code> if the variant's parent product is in the collection as a whole product, or if the variant is included in a variant-scoped membership.</p>
+<p>For example, this query checks whether a variant belongs to a collection from either side:</p>
+<pre><code class="language-graphql">query {
+  collection(id: &quot;gid://shopify/Collection/1&quot;) {
+    hasVariant(id: &quot;gid://shopify/ProductVariant/1&quot;)
+  }
+  productVariant(id: &quot;gid://shopify/ProductVariant/1&quot;) {
+    inCollection(id: &quot;gid://shopify/Collection/1&quot;)
+  }
+}
+</code></pre>
+<h2>Who's affected</h2>
+<p>This change applies to apps that read which products or variants are in a collection, using the <code>read_products</code> access scope. The new connections and the <code>Collection.hasVariant</code> and <code>ProductVariant.inCollection</code> fields are available in API version <code>2027-01</code> and later. Earlier API versions don't include them.</p>
+<p>If your app doesn't read collection membership, or the collections that you read only ever include whole products, you're not affected.</p>
+<h2>Why this matters</h2>
+<p>Since API version <code>2026-07</code>, a collection can include some of a product's variants instead of the whole product. The <code>Collection.products</code> and <code>Product.collections</code> connections list a product, and the <code>Collection.hasProduct</code> and <code>Product.inCollection</code> checks return <code>true</code>, when any of its variants is in the collection, so none of them can tell you which variants are members. <code>Product.variantsInCollection</code> answers that for one collection at a time, and it doesn't work in bulk operations.</p>
+<p>With the membership connections, one query or one bulk operation returns a store's collection membership down to the variant level. For apps that only need a direct lookup (such as subscription or discount apps checking eligibility for a specific variant), <code>Collection.hasVariant</code> and <code>ProductVariant.inCollection</code> answer directly without caching and syncing variant memberships.</p>
+<h2>What to do</h2>
+<p>Apps that use <code>Collection.products</code> and <code>Product.collections</code> keep working on every API version. To read variant-scoped membership:</p>
+<ol>
+<li>Find the code that reads collection membership with <code>Collection.products</code>, <code>Product.collections</code>, <code>Product.variantsInCollection</code>, <code>Collection.hasProduct</code>, or <code>Product.inCollection</code>.</li>
+<li>Where you list or sync membership, update your app to API version <code>2027-01</code> and read <code>Collection.memberships</code> or <code>Product.collectionMemberships</code> instead. For each <code>CollectionProductVariantMembership</code>, read its <code>variants</code> connection.</li>
+<li>If you sync membership with a bulk operation, replace <code>products</code> or <code>collections</code> in your bulk query with the memberships connection.</li>
+<li>Where you check one product with <code>Collection.hasProduct</code> or <code>Product.inCollection</code> but need to know about a specific variant, check that variant with <code>Collection.hasVariant</code> or <code>ProductVariant.inCollection</code> instead. The product-level checks return <code>true</code> when only some of the product's variants are in the collection.</li>
+<li>Test the change on a development store with a collection that includes only some of a product's variants, and confirm that the memberships and variants match the store's configuration.</li>
+</ol>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Collection#field-Collection.fields.memberships" target="_blank" class="body-link"><code>Collection.memberships</code> field reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Product#field-Product.fields.collectionMemberships" target="_blank" class="body-link"><code>Product.collectionMemberships</code> field reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/interfaces/CollectionMembership" target="_blank" class="body-link"><code>CollectionMembership</code> interface reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/Collection#field-Collection.fields.hasVariant" target="_blank" class="body-link"><code>Collection.hasVariant</code> field reference</a></li>
+<li><a href="https://shopify.dev/docs/api/admin-graphql/2027-01/objects/ProductVariant#field-ProductVariant.fields.inCollection" target="_blank" class="body-link"><code>ProductVariant.inCollection</code> field reference</a></li>
+<li><a href="https://shopify.dev/docs/api/usage/bulk-operations/queries" target="_blank" class="body-link">Perform bulk operations with the GraphQL Admin API</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Wed, 09 Dec 2026 15:00:00 +0000</pubDate>
+    <atom:published>2026-12-09T15:00:00.000Z</atom:published>
+    <atom:updated>2026-12-10T22:55:00.000Z</atom:updated>
+    <category>API</category>
+    <category>New</category>
+    <category>GraphQL Admin API</category>
+    <category>2027-01</category>
+    <link>https://shopify.dev/changelog/read-variant-scoped-collection-membership-with-memberships</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/read-variant-scoped-collection-membership-with-memberships</guid>
+  </item><item>
+    <title>Service account tokens can no longer read an app's client secret</title>
+    <description><![CDATA[ <div class=""><p>Starting December 8, 2026, Shopify stops returning an app's client secret and credentials refresh token to service account tokens with restricted app access. This includes App Automation Tokens, which are now service accounts. Shopify also rejects credential and public key changes made with these tokens.</p>
+<p>This breaks CI jobs, scripts, and agents that use a service account token to run Shopify CLI commands that act as the app. Signed-in developer accounts aren't affected.</p>
+<h2>What changed</h2>
+<p>These commands need the client secret and stop working with a service account token:</p>
+<ul>
+<li><a href="https://shopify.dev/docs/api/shopify-cli/app/app-execute" target="_blank" class="body-link"><code>shopify app execute</code></a></li>
+<li>The <code>shopify app bulk</code> commands: <a href="https://shopify.dev/docs/api/shopify-cli/app/app-bulk-execute" target="_blank" class="body-link"><code>execute</code></a>, <a href="https://shopify.dev/docs/api/shopify-cli/app/app-bulk-status" target="_blank" class="body-link"><code>status</code></a>, and <a href="https://shopify.dev/docs/api/shopify-cli/app/app-bulk-cancel" target="_blank" class="body-link"><code>cancel</code></a></li>
+<li><a href="https://shopify.dev/docs/api/shopify-cli/app/app-webhook-trigger" target="_blank" class="body-link"><code>shopify app webhook trigger</code></a> without <code>--client-secret</code></li>
+<li><a href="https://shopify.dev/docs/api/shopify-cli/app/app-dev" target="_blank" class="body-link"><code>shopify app dev</code></a> for apps with web processes</li>
+<li><a href="https://shopify.dev/docs/api/shopify-cli/app/app-graphiql" target="_blank" class="body-link"><code>shopify app graphiql</code></a></li>
+</ul>
+<p><a href="https://shopify.dev/docs/api/shopify-cli/app/app-deploy" target="_blank" class="body-link"><code>shopify app deploy</code></a>, <a href="https://shopify.dev/docs/api/shopify-cli/app/app-release" target="_blank" class="body-link"><code>shopify app release</code></a>, and <a href="https://shopify.dev/docs/api/shopify-cli/app/app-versions-list" target="_blank" class="body-link"><code>shopify app versions list</code></a> don't need the client secret and keep working.</p>
+<p>Shopify CLI 4.9.6, 5.0.2, and later fail with a clear error that says the command needs the app's client secret. Earlier versions fail with less helpful errors, such as No API secret keys found for app, and app dev starts web apps with an empty <code>SHOPIFY_API_SECRET</code>, so the app's OAuth flow fails.</p>
+<h2>Why this matters</h2>
+<p>A client secret lets anyone who holds it act as the app. Service account tokens are often stored in CI systems and shared between jobs, so they shouldn't carry the client secret by default. With this change, a leaked service account token can still deploy, but it can't impersonate the app.</p>
+<h2>What to do</h2>
+<ol>
+<li>Find jobs that set <code>SHOPIFY_SERVICE_ACCOUNT_TOKEN</code>, or the deprecated <code>SHOPIFY_APP_AUTOMATION_TOKEN</code>, and run any of the commands above.</li>
+<li>Upgrade to Shopify CLI 5.1, or 4.9.6 on 4.x, to get the clear error.</li>
+<li>For local work, unset the token variable and run <a href="https://shopify.dev/docs/api/shopify-cli/general-commands/auth-login" target="_blank" class="body-link"><code>shopify auth login</code></a>.</li>
+<li>For <code>app webhook trigger</code>, pass <code>--client-secret</code>.</li>
+<li>Test each job against a development store.</li>
+</ol>
+<blockquote>
+<p>Note:
+Shopify CLI 5.2 and later reads the app's client secret from the <code>SHOPIFY_CLI_APP_CLIENT_SECRET</code> environment variable. Older versions ignore this variable.</p>
+</blockquote>
+<h2>Related docs</h2>
+<ul>
+<li><a href="https://shopify.dev/docs/apps/build/cli-for-apps/service-accounts" target="_blank" class="body-link">Service accounts for Shopify CLI</a></li>
+<li><a href="https://shopify.dev/docs/api/shopify-cli" target="_blank" class="body-link">Shopify CLI commands</a></li>
+<li><a href="https://github.com/Shopify/cli/releases/tag/5.1.0" target="_blank" class="body-link">Shopify CLI 5.1.0 release notes</a></li>
+</ul>
+</div> ]]></description>
+    <pubDate>Tue, 08 Dec 2026 14:00:00 +0000</pubDate>
+    <atom:published>2026-12-08T14:00:00.000Z</atom:published>
+    <atom:updated>2026-12-09T02:05:54.000Z</atom:updated>
+    <category>Action Required</category>
+    <category>Shopify CLI</category>
+    <category>Breaking API Change</category>
+    <link>https://shopify.dev/changelog/service-account-tokens-no-longer-receive-app-client-secrets</link>
+    <guid isPermaLink="true">https://shopify.dev/changelog/service-account-tokens-no-longer-receive-app-client-secrets</guid>
+  </item>
+</channel>
+</rss>

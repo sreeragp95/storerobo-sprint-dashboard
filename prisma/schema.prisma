@@ -10,12 +10,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum SyncSource {
-  PARTNER_API
-  SLACK
-  REVIEWS
-}
-
 enum SyncStatus {
   running
   success
@@ -130,7 +124,8 @@ model ShopOwner {
 /// One sync attempt for one source. Also used as the sync lock.
 model SyncRun {
   id         Int        @id @default(autoincrement())
-  source     SyncSource
+  /// PARTNER_API, SLACK, REVIEWS, or "watch:<source name>" for the market and platform watch.
+  source     String
   startedAt  DateTime   @default(now()) @db.Timestamptz(3)
   finishedAt DateTime?  @db.Timestamptz(3)
   status     SyncStatus @default(running)
@@ -138,4 +133,109 @@ model SyncRun {
   error      String?
 
   @@index([source, startedAt])
+}
+
+// ---------- Market and platform watch (docs/WATCH_FEATURE_SPEC.md) ----------
+
+enum WatchKind {
+  shopify
+  competitor
+}
+
+enum WatchMethod {
+  rss
+  page
+  appStoreListing
+  versionSchedule
+}
+
+enum WatchStatus {
+  New
+  Reviewing
+  Planned
+  NotRelevant
+}
+
+/// A page or feed checked once a day. Kept in the database so the PM can add or pause one.
+model WatchSource {
+  id               Int         @id @default(autoincrement())
+  name             String      @unique
+  kind             WatchKind
+  competitorName   String?
+  url              String
+  method           WatchMethod
+  /// Shown in the sources table, e.g. "Weekly".
+  updateFrequency  String?
+  active           Boolean     @default(true)
+  lastCheckedAt    DateTime?   @db.Timestamptz(3)
+  lastSnapshotHash String?
+  /// Page and listing checks: the extracted blocks, as JSON. Version schedule: the parsed table.
+  lastSnapshotText String?
+  lastError        String?
+  createdAt        DateTime    @default(now()) @db.Timestamptz(3)
+  items            WatchItem[]
+}
+
+/// One change found in a source, with the AI's suggestion and the PM's decision.
+model WatchItem {
+  id              Int             @id @default(autoincrement())
+  sourceId        Int
+  source          WatchSource     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  /// From the source. A competitor source can report a Shopify change (shownAsShopify).
+  kind            WatchKind
+  shownAsShopify  Boolean         @default(false)
+  /// Feed items: the link. Page items: heading/date plus a hash of the entry. Stable across scans.
+  entryKey        String
+  link            String
+  publishedAt     DateTime?       @db.Timestamptz(3)
+  firstSeenAt     DateTime        @default(now()) @db.Timestamptz(3)
+  rawTitle        String
+  rawText         String
+  /// Hash of the normalised text; a change re-runs the AI step.
+  textHash        String
+  categories      String[]
+
+  aiStatus        String          @default("pending") // pending | done | failed
+  aiError         String?
+  promptVersion   String?
+  model           String?
+  relevant        Boolean?
+  type            String?
+  impact          String?
+  areas           String[]
+  title           String?
+  whyItMatters    String?
+  suggestedAction String?
+  /// Version items: from the schedule. Others: only a date the text states.
+  deadline        DateTime?       @db.Date
+  deadlineLabel   String?
+  gap             String?
+  relatedItemId   Int?
+
+  status          WatchStatus     @default(New)
+  statusChangedBy String?
+  statusChangedAt DateTime?       @db.Timestamptz(3)
+  note            String?
+  jiraKey         String?
+  onRoadmapAt     DateTime?       @db.Timestamptz(3)
+  alertedAt       DateTime?       @db.Timestamptz(3)
+  decisions       WatchDecision[]
+
+  @@unique([sourceId, entryKey])
+  @@index([publishedAt])
+  @@index([status])
+}
+
+/// Every status change. A log: rows are never edited.
+model WatchDecision {
+  id         Int         @id @default(autoincrement())
+  itemId     Int
+  item       WatchItem   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  fromStatus WatchStatus
+  toStatus   WatchStatus
+  by         String
+  at         DateTime    @default(now()) @db.Timestamptz(3)
+  note       String?
+
+  @@index([itemId, at])
 }

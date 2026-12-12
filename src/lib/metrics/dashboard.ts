@@ -23,7 +23,7 @@ export async function loadSprints(): Promise<SprintRow[]> {
 }
 
 export type SyncStatus = {
-  source: Source;
+  source: string;
   label: string;
   lastSuccessAt: string | null;
   lastStatus: "running" | "success" | "failed" | null;

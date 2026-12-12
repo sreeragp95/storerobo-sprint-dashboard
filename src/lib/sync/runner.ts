@@ -1,11 +1,11 @@
 // Runs each source's sync with the lock and SyncRun logging. See docs/BUILD_SPEC.md section 6.4.
 import { db } from "@/lib/db";
-import { LOCK_MINUTES, SOURCE_LABELS, lockDecision, type Source } from "./lock";
+import { LOCK_MINUTES, lockDecision, syncLabel, type SyncKey } from "./lock";
 
 export type SyncResult = { rowsAdded: number; notes?: string[] };
 
 export type SourceOutcome = {
-  source: Source;
+  source: SyncKey;
   label: string;
   status: "success" | "failed" | "skipped";
   rowsAdded: number;
@@ -17,7 +17,7 @@ export type SourceOutcome = {
 const ADVISORY_LOCK_KEY = 7_311_204;
 
 /** Atomically check the lock and create a running SyncRun. Returns its ID, or a refusal message. */
-async function acquire(source: Source): Promise<{ runId: number } | { refused: string }> {
+async function acquire(source: SyncKey): Promise<{ runId: number } | { refused: string }> {
   return db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_KEY})`;
     const running = await tx.syncRun.findFirst({
@@ -37,8 +37,8 @@ async function acquire(source: Source): Promise<{ runId: number } | { refused: s
   });
 }
 
-export async function runSource(source: Source, fn: () => Promise<SyncResult>): Promise<SourceOutcome> {
-  const label = SOURCE_LABELS[source];
+export async function runSource(source: SyncKey, fn: () => Promise<SyncResult>): Promise<SourceOutcome> {
+  const label = syncLabel(source);
   const lock = await acquire(source);
   if ("refused" in lock) return { source, label, status: "skipped", rowsAdded: 0, message: lock.refused };
 

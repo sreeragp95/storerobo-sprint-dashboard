@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Altera Changelog on Altera - Matrixify-Compatible Import &amp; Export Tool for Shopify</title><link>https://www.getaltera.com/changelog/</link><description>Recent content in Altera Changelog on Altera - Matrixify-Compatible Import &amp; Export Tool for Shopify</description><generator>Hugo -- gohugo.io</generator><language>en</language><copyright>&amp;copy; 2026 Altera Software LLC. All rights reserved.</copyright><lastBuildDate>Wed, 09 Dec 2026 08:16:00 +0000</lastBuildDate><atom:link href="https://www.getaltera.com/changelog/index.xml" rel="self" type="application/rss+xml"/><item><title>Add shipments to partially fulfilled Shopify orders</title><link>https://www.getaltera.com/changelog/2026-12-09-add-shipments-to-partially-fulfilled-shopify-orders/</link><pubDate>Wed, 09 Dec 2026 08:16:00 +0000</pubDate><guid>https://www.getaltera.com/changelog/2026-12-09-add-shipments-to-partially-fulfilled-shopify-orders/</guid><description>&lt;p&gt;When you ship the rest of an order, you can now import a &lt;code&gt;Fulfillment Line&lt;/code&gt; row without a &lt;code&gt;Fulfillment: ID&lt;/code&gt;. The import adds a new fulfillment for the items in the row and doesn&amp;rsquo;t change the fulfillments that the order already has. Before, such a row replaced the tracking of the order&amp;rsquo;s first fulfillment.&lt;/p&gt;
+&lt;p&gt;You can also find a job by the name of its file.&lt;/p&gt;
+
+&lt;h3 class="relative group"&gt;What&amp;rsquo;s New
+ &lt;div id="whats-new" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#whats-new" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Shipments for the rest of an order&lt;/strong&gt; - a &lt;code&gt;Fulfillment Line&lt;/code&gt; row without &lt;code&gt;Fulfillment: ID&lt;/code&gt; adds a fulfillment with its own tracking to an existing order (&lt;a href="https://support.getaltera.com/en/articles/11490221-order-fields#new-fulfillments-on-existing-order" target="_blank" rel="noreferrer"&gt;New fulfillments on an existing order&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Job search by file name&lt;/strong&gt; - the search on &lt;strong&gt;Recent jobs&lt;/strong&gt; now finds a job by the name of the file you uploaded or exported.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h3 class="relative group"&gt;Improvements
+ &lt;div id="improvements" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#improvements" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Tracking numbers on several rows&lt;/strong&gt; - a fulfillment gets the tracking numbers of all its rows, not only the number of the last row.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Warnings for skipped fulfillments&lt;/strong&gt; - new warnings tell you when an order has nothing left to fulfill or a quantity is too large (&lt;a href="https://support.getaltera.com/en/articles/17229122-order-and-inventory-error-codes#ORD108" target="_blank" rel="noreferrer"&gt;ORD108&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h3 class="relative group"&gt;Heads-up
+ &lt;div id="heads-up" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#heads-up" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Tracking updates in files with &lt;code&gt;Line: Type&lt;/code&gt;&lt;/strong&gt; - to replace the tracking of an existing fulfillment, put its ID in &lt;code&gt;Fulfillment: ID&lt;/code&gt; (&lt;a href="https://support.getaltera.com/en/articles/11490221-order-fields#tracking-information-updates" target="_blank" rel="noreferrer"&gt;Tracking information updates&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Tracking files&lt;/strong&gt; - files with only the order and tracking columns, without &lt;code&gt;Line: Type&lt;/code&gt;, update tracking as before.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Dates on new shipments&lt;/strong&gt; - a new fulfillment with a &lt;code&gt;Fulfillment: Processed At&lt;/code&gt; date also needs a &lt;code&gt;Fulfillment: Shipment Status&lt;/code&gt; (&lt;a href="https://support.getaltera.com/en/articles/17229122-order-and-inventory-error-codes#ORD111" target="_blank" rel="noreferrer"&gt;ORD111&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;</description></item><item><title>More reliable WooCommerce connections</title><link>https://www.getaltera.com/changelog/2026-12-07-more-reliable-woocommerce-connections/</link><pubDate>Mon, 07 Dec 2026 09:00:00 +0000</pubDate><guid>https://www.getaltera.com/changelog/2026-12-07-more-reliable-woocommerce-connections/</guid><description>&lt;p&gt;Some hosting servers block the usual way that API keys are sent, so a correct WooCommerce key failed the connection test.&lt;/p&gt;
+
+&lt;h3 class="relative group"&gt;Fixes
+ &lt;div id="fixes" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#fixes" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;WooCommerce API keys&lt;/strong&gt; - when your server blocks the usual login, Altera sends the key in a different way, so you don&amp;rsquo;t need to change the server (&lt;a href="https://support.getaltera.com/en/articles/15271764-how-to-connect-woocommerce-to-altera" target="_blank" rel="noreferrer"&gt;Connect WooCommerce&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;</description></item><item><title>Empty Shopify exports keep their column headers</title><link>https://www.getaltera.com/changelog/2026-12-04-empty-shopify-exports-keep-their-column-headers/</link><pubDate>Fri, 04 Dec 2026 13:00:00 +0000</pubDate><guid>https://www.getaltera.com/changelog/2026-12-04-empty-shopify-exports-keep-their-column-headers/</guid><description>&lt;p&gt;A scheduled export with a filter, like new orders from the last day, sometimes finds nothing. The file now has the same columns as on any other day, so the systems that read it keep working.&lt;/p&gt;
+
+&lt;h3 class="relative group"&gt;Improvements
+ &lt;div id="improvements" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#improvements" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Full header row&lt;/strong&gt; - an export with no rows has all its columns, including location, market, sales channel, and metafield columns (&lt;a href="https://support.getaltera.com/en/articles/12646191-export-create-page#object-configuration" target="_blank" rel="noreferrer"&gt;Export setup&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Data transformations&lt;/strong&gt; - your custom export format runs on an empty export too and writes the columns that the format defines (&lt;a href="https://support.getaltera.com/en/articles/12646191-export-create-page#data-transformations" target="_blank" rel="noreferrer"&gt;Data transformations&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Skip empty uploads&lt;/strong&gt; - turn on &lt;strong&gt;Skip upload if export has no results&lt;/strong&gt; to keep header-only files off your remote connection (&lt;a href="https://support.getaltera.com/en/articles/12646191-export-create-page#export-location" target="_blank" rel="noreferrer"&gt;Export location&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;</description></item><item><title>Better Shopify imports for non-Latin languages</title><link>https://www.getaltera.com/changelog/2026-12-04-better-shopify-imports-for-non-latin-languages/</link><pubDate>Fri, 04 Dec 2026 12:55:00 +0000</pubDate><guid>https://www.getaltera.com/changelog/2026-12-04-better-shopify-imports-for-non-latin-languages/</guid><description>&lt;p&gt;If your store uses Japanese, Chinese, Korean, or another non-Latin language, more of your data now goes through imports exactly as you wrote it.&lt;/p&gt;
+
+&lt;h3 class="relative group"&gt;Improvements
+ &lt;div id="improvements" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#improvements" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Japanese CSV files&lt;/strong&gt; - imports read CSV files saved in Shift-JIS, the format that Japanese Excel uses for CSV (&lt;a href="https://support.getaltera.com/en/articles/11490211-file-upload-requirements#single-csv-file" target="_blank" rel="noreferrer"&gt;File upload requirements&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Column headers&lt;/strong&gt; - location, market, and sales channel names in headers can use any script, for example &lt;code&gt;Inventory Available: 東京&lt;/code&gt; (&lt;a href="https://support.getaltera.com/en/articles/11490229-product-fields#inventory-levels-inventory-available" target="_blank" rel="noreferrer"&gt;Inventory Available&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Product categories&lt;/strong&gt; - category values in Japanese, Chinese, and other scripts match by their own letters, so names that sound alike stay apart (&lt;a href="https://support.getaltera.com/en/articles/11490229-product-fields#category-category" target="_blank" rel="noreferrer"&gt;Category&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Menu handles&lt;/strong&gt; - a new menu without a handle keeps its non-Latin letters in the handle, the same way Shopify does (&lt;a href="https://support.getaltera.com/en/articles/11490232-menu-fields#general-handle" target="_blank" rel="noreferrer"&gt;Menu handle&lt;/a&gt;).&lt;/li&gt;
+&lt;/ul&gt;</description></item><item><title>Month-end schedules and last-month filters for exports</title><link>https://www.getaltera.com/changelog/2026-11-30-monthly-shopify-exports-last-day-and-last-month/</link><pubDate>Mon, 30 Nov 2026 09:30:00 +0000</pubDate><guid>https://www.getaltera.com/changelog/2026-11-30-monthly-shopify-exports-last-day-and-last-month/</guid><description>&lt;p&gt;You can now schedule an export for the last day of each month, and filter dates by calendar month. This makes it easier to set up monthly exports for accounting.&lt;/p&gt;
+
+&lt;h3 class="relative group"&gt;What&amp;rsquo;s new
+ &lt;div id="whats-new" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#whats-new" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Last day of every month&lt;/strong&gt; - schedule an export to repeat on the 28th, 29th, 30th, or 31st, whichever is the last day of that month (&lt;a href="https://support.getaltera.com/en/articles/12646191-export-create-page#schedule-options" target="_blank" rel="noreferrer"&gt;Schedule options&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;In the last X months&lt;/strong&gt; - filter any date column by whole calendar months in your store&amp;rsquo;s time zone, without the current month (&lt;a href="https://support.getaltera.com/en/articles/12840202-understanding-filters#last-x-months" target="_blank" rel="noreferrer"&gt;Last X months filter&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Monthly reports&lt;/strong&gt; - schedule an export on the first day of every month with &amp;ldquo;in the last 1 month&amp;rdquo; to get each month in its own file.&lt;/li&gt;
+&lt;/ul&gt;</description></item><item><title>Set command column values in Shopify exports</title><link>https://www.getaltera.com/changelog/2026-11-24-set-command-column-values-in-shopify-exports/</link><pubDate>Tue, 24 Nov 2026 17:25:00 +0000</pubDate><guid>https://www.getaltera.com/changelog/2026-11-24-set-command-column-values-in-shopify-exports/</guid><description>&lt;p&gt;When you export data to edit it and import it again, you often change the command columns first. Now the export can write the value you need.&lt;/p&gt;
+
+&lt;h3 class="relative group"&gt;What&amp;rsquo;s new
+ &lt;div id="whats-new" class="anchor"&gt;&lt;/div&gt;
+ 
+ &lt;span
+ class="absolute top-0 w-6 transition-opacity opacity-0 -start-6 not-prose group-hover:opacity-100 select-none"&gt;
+ &lt;a class="text-primary-300 dark:text-neutral-700 !no-underline" href="#whats-new" aria-label="Anchor"&gt;#&lt;/a&gt;
+ &lt;/span&gt;
+ 
+&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Command column values&lt;/strong&gt; - choose the value an export writes in a command column, for example &lt;code&gt;UPDATE&lt;/code&gt; in &lt;strong&gt;Command&lt;/strong&gt; or &lt;code&gt;MERGE&lt;/code&gt; in &lt;strong&gt;Tags Command&lt;/strong&gt; (&lt;a href="https://support.getaltera.com/en/articles/11490209-tutorial-create-your-first-shopify-data-export" target="_blank" rel="noreferrer"&gt;Export tutorial&lt;/a&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;All command columns&lt;/strong&gt; - works for every command column, such as &lt;strong&gt;Variant Command&lt;/strong&gt;, &lt;strong&gt;Address Command&lt;/strong&gt;, and &lt;strong&gt;Line: Command&lt;/strong&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Saved and scheduled exports&lt;/strong&gt; - saved and scheduled exports keep the values you choose.&lt;/li&gt;
+&lt;/ul&gt;</description></item>
+</channel>
+</rss>

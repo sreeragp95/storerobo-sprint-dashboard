@@ -4,6 +4,7 @@
 
 /* The saved App Store page used in tests contains Shopify's own Tailwind classes. */
 @source not "../lib/reviews/__fixtures__";
+@source not "../lib/watch/__fixtures__";
 
 /* Light mode only for v1 (docs/BUILD_SPEC.md section 7). */
 

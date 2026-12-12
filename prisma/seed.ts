@@ -4,6 +4,7 @@ import "dotenv/config";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { SEED_FROM, generateSprints, todayIST } from "../src/lib/sprints";
+import { DEFAULT_SOURCES } from "../src/lib/watch/sources";
 
 const connectionString = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL_UNPOOLED or DATABASE_URL must be set");
@@ -18,6 +19,8 @@ const RULES = [
 
 async function main() {
   const rules = await db.excludedStore.createMany({ data: [...RULES], skipDuplicates: true });
+  const watch = await db.watchSource.createMany({ data: DEFAULT_SOURCES.map((s) => ({ ...s })), skipDuplicates: true });
+  console.log(`Watch sources added: ${watch.count}`);
 
   const sprints = generateSprints(SEED_FROM, todayIST());
   const added = await db.sprint.createMany({

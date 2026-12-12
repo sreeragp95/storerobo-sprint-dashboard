@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StoreRobo market and platform watch</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cookieyes/styles.css">
+<link rel="stylesheet" href="ds/cookieyes/tokens/fonts.css">
+<link rel="stylesheet" href="ds/cookieyes/tokens/fig-tokens.css">
+<link rel="stylesheet" href="ds/cookieyes/tokens/typography.css">
+<link rel="stylesheet" href="ds/cookieyes/components/integrations/fig-assets.css">
+<link rel="stylesheet" href="ds/cookieyes/components/product/fig-assets.css">
+<script src="ds/cookieyes/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--color-grey-50)}
+a{color:var(--color-primary-700)}a:hover{color:var(--color-primary-900)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: var(--color-grey-50); font-family: var(--font-ui); color: var(--color-text-body);">
+
+<header style="background: var(--color-base-white); box-shadow: inset 0 -1px 0 var(--color-grey-100);">
+<div style="max-width: 1280px; margin: 0 auto; padding: 14px 32px 0; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px;">
+<div style="display: flex; align-items: center; gap: 10px; flex-grow: 1;">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: var(--color-primary-700); color: var(--color-base-white); display: flex; align-items: center; justify-content: center;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Icon" name="IconChartBarPopular" size="{{s20}}"></x-import>
+</div>
+<div>
+<div class="cy-text-lg-bold" style="color: var(--color-text-title);">StoreRobo sprint metrics</div>
+<div class="cy-text-xs" style="color: var(--color-grey-500);">Internal dashboard · sources scanned daily at 6:00 AM IST</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px; align-items: center;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="outline" size="small">Scan now</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="text" size="small">Settings</x-import>
+</div>
+</div>
+<nav style="display: flex; gap: 24px;">
+<a href="Main.dc.html" class="cy-text-md-medium" style="text-decoration: none; padding: 10px 0; color: var(--color-grey-500);">Sprint metrics</a>
+<a href="Watch.dc.html" class="cy-text-md-bold" style="text-decoration: none; padding: 10px 0; color: var(--color-primary-700); box-shadow: inset 0 -2px 0 var(--color-primary-700);">Market and platform watch</a>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
+
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 720px;">
+<h1 class="cy-h4" style="margin: 0;">Market and platform watch</h1>
+<p class="cy-text-md" style="margin: 0; color: var(--color-grey-700);">Changes from Shopify and from competitor apps, read and sorted for what they mean for StoreRobo. Mark each one so the team knows what was decided.</p>
+</div>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.TabPill" tabs="{{periods}}" value="{{period}}" on-change="{{pickPeriod}}"></x-import>
+</section>
+
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Banner" state="warning" heading="StoreRobo's Shopify API version stops being served on 16 Jan 2027" description="The backend calls Admin API 2026-01. After 16 Jan 2027 15:00 UTC, Shopify answers those calls with the oldest version it still supports, so fields that changed since 2026-01 can break imports and exports. 36 days left."></x-import>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 16px; display: flex; flex-direction: column; gap: 4px;">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-500);">{{k.label}}</span>
+<span style="font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 36px; color: var(--color-text-title);">{{k.value}}</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">{{k.note}}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 0 20px;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Tabs" tabs="{{views}}" value="{{view}}" on-change="{{pickView}}"></x-import>
+</div>
+
+<section style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
+
+<sc-if value="{{showShopify}}" hint-placeholder-val="{{true}}">
+<div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+<h2 class="cy-h6" style="margin: 0;">Shopify platform changes</h2>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">Filtered to what touches import, export, billing and app listing</span>
+</div>
+<sc-for list="{{shopify}}" as="it" hint-placeholder-count="4">
+<article style="background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="{{it.impactTone}}" variant="subtle" size="small">{{it.impact}}</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="grey" variant="subtle" size="small">{{it.kind}}</x-import>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">{{it.source}} · {{it.date}}</span>
+</div>
+<h3 class="cy-text-lg-bold" style="margin: 0; color: var(--color-text-title);">{{it.title}}</h3>
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-500);">Why it matters for StoreRobo</span>
+<span class="cy-text-sm">{{it.why}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--color-primary-50);">
+<span class="cy-text-xs-medium" style="color: var(--color-primary-700);">Suggested action</span>
+<span class="cy-text-sm" style="color: var(--color-text-title);">{{it.action}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-500);">Affects</span>
+<sc-for list="{{it.areas}}" as="a" hint-placeholder-count="2">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="blue" variant="subtle" size="small">{{a}}</x-import>
+</sc-for>
+<span class="cy-text-xs-medium" style="margin-left: auto; color: {{it.dueColor}};">{{it.due}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; box-shadow: inset 0 1px 0 var(--color-grey-100);">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="{{it.statusTone}}" variant="subtle" size="small" dot="{{true}}">{{it.status}}</x-import>
+<span style="flex-grow: 1;"></span>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="text" size="small">Not relevant</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="outline" size="small">Read source</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="primary" variant="solid" size="small">Create Jira ticket</x-import>
+</div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{showCompetitors}}" hint-placeholder-val="{{true}}">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+<h2 class="cy-h6" style="margin: 0;">Competitor moves</h2>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">Matrixify, Altera, Migrate Go</span>
+</div>
+<sc-for list="{{competitors}}" as="c" hint-placeholder-count="4">
+<article style="background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+<span class="cy-text-sm-medium" style="color: var(--color-text-title);">{{c.app}}</span>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="grey" variant="subtle" size="small">{{c.kind}}</x-import>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">{{c.date}}</span>
+<span style="flex-grow: 1;"></span>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="{{c.gapTone}}" variant="subtle" size="small">{{c.gap}}</x-import>
+</div>
+<h3 class="cy-text-md-bold" style="margin: 0; color: var(--color-text-title);">{{c.title}}</h3>
+<span class="cy-text-sm">{{c.why}}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px; box-shadow: inset 0 1px 0 var(--color-grey-100);">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="{{c.statusTone}}" variant="subtle" size="small" dot="{{true}}">{{c.status}}</x-import>
+<span style="flex-grow: 1;"></span>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="outline" size="small">Read source</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="primary" variant="outline" size="small">Add to roadmap list</x-import>
+</div>
+</article>
+</sc-for>
+<div style="padding: 14px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); background: var(--color-base-white);">
+<span class="cy-text-sm" style="color: var(--color-grey-700);">Altera and Migrate Go: no new changelog entries in this period.</span>
+</div>
+</div>
+</sc-if>
+</section>
+
+<section style="background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+<h2 class="cy-h6" style="margin: 0;">Sources being watched</h2>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="outline" size="small">Add source</x-import>
+</div>
+<div style="overflow-x: auto;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Table" columns="{{sourceCols}}" rows="{{sources}}" row-key="id"></x-import>
+</div>
+</section>
+
+<p class="cy-text-xs" style="margin: 0; color: var(--color-grey-500);">Items are real entries from Shopify's and Matrixify's changelogs (Oct to Dec 2026). Impact ratings, gap labels and statuses are examples of what the scanner would suggest; a PM confirms each one.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: 'all', period: 'sprint' }; }
+  renderVals() {
+    const v = this.state.view;
+    const red = 'var(--color-red-700)', grey = 'var(--color-grey-500)';
+    return {
+      s20: 20,
+      periods: [{label:'This sprint',value:'sprint'},{label:'Last 30 days',value:'30d'},{label:'Last quarter',value:'q'}],
+      period: this.state.period,
+      pickPeriod: (x) => this.setState({ period: x }),
+      views: [{label:'All',value:'all',badge:9},{label:'Shopify platform',value:'shopify',badge:4},{label:'Competitors',value:'comp',badge:5}],
+      view: v,
+      pickView: (x) => this.setState({ view: x }),
+      showShopify: v !== 'comp',
+      showCompetitors: v !== 'shopify',
+      kpis: [
+        {label:'Needs action',value:'2',note:'High impact Shopify changes with a deadline'},
+        {label:'Competitor moves',value:'5',note:'New features shipped this period'},
+        {label:'Possible gaps',value:'2',note:'Competitor has it, StoreRobo may not'},
+        {label:'Not reviewed yet',value:'7',note:'Waiting for a PM decision'}
+      ],
+      shopify: [
+        {impact:'High impact',impactTone:'red',kind:'Breaking change',source:'Shopify API versioning',date:'Schedule',title:'Admin API 2026-01 stops being served on 16 Jan 2027',
+         why:'The StoreRobo backend calls 2026-01 by default. After the cut-off, Shopify serves the oldest supported version instead, so any field removed or changed since then can make jobs fail.',
+         action:'Move the backend to 2026-10 and run the import and export regression suite before 16 Jan.',areas:['All data types','Bulk operations'],due:'Due in 36 days',dueColor:red,status:'New',statusTone:'yellow'},
+        {impact:'High impact',impactTone:'red',kind:'API release',source:'Shopify API release notes',date:'2027-01 release candidate',title:'2027-01 changes discounts, collections, markets, metaobjects, inventory and tax',
+         why:'Five of these are data types StoreRobo imports and exports. The version becomes stable on 1 Jan 2027.',
+         action:'Ask a developer to list which 2027-01 changes touch StoreRobo queries and mutations.',areas:['Collections','Discounts','Metaobjects','Inventory'],due:'Stable on 1 Jan',dueColor:red,status:'Reviewing',statusTone:'blue'},
+        {impact:'Medium impact',impactTone:'yellow',kind:'New capability',source:'Shopify developer changelog',date:'Nov 2026',title:'File reference metafields can hold YouTube and Vimeo videos (2027-01)',
+         why:'Merchants could bring product videos in through metafield imports. A chance to support video links before competitors do.',
+         action:'Consider adding video URL support to metafield import after moving to 2027-01.',areas:['Metafields','Products'],due:'No deadline',dueColor:grey,status:'New',statusTone:'yellow'},
+        {impact:'Low impact',impactTone:'grey',kind:'Limit change',source:'Spotted in Matrixify release notes',date:'4 Nov 2026',title:'Product tags can now be up to 55 characters',
+         why:'If StoreRobo validates tag length itself, it may reject tags Shopify now accepts.',
+         action:'Check the tag validation in product import.',areas:['Products'],due:'No deadline',dueColor:grey,status:'Planned',statusTone:'green'}
+      ],
+      competitors: [
+        {app:'Matrixify',kind:'New feature',date:'4 Nov 2026',gap:'Unclear',gapTone:'yellow',title:'Import from an FTP or SFTP URL without a password, using a saved server',
+         why:'Lets scheduled jobs reuse saved FTP credentials from a plain URL. Confirm whether StoreRobo saved servers cover this case.',status:'New',statusTone:'yellow'},
+        {app:'Matrixify',kind:'New feature',date:'1 Oct 2026',gap:'Possible gap',gapTone:'red',title:'Multiple barcodes per product variant',
+         why:'Export and import of extra variant barcodes. Useful for merchants with several suppliers or GTINs.',status:'New',statusTone:'yellow'},
+        {app:'Matrixify',kind:'New feature',date:'Oct 2026',gap:'Partly covered',gapTone:'blue',title:'Export and import metafield and metaobject definitions with validations and pins',
+         why:'StoreRobo already moves metafield definitions. Metaobject definitions are not covered yet.',status:'Reviewing',statusTone:'blue'},
+        {app:'Matrixify',kind:'New feature',date:'Oct 2026',gap:'Possible gap',gapTone:'red',title:'Translations per market, in a new column group',
+         why:'Market-specific translations matter for stores selling in several countries, which is also where the multi-language app work is heading.',status:'New',statusTone:'yellow'},
+        {app:'Matrixify',kind:'Improvement',date:'4 Nov 2026',gap:'We have it',gapTone:'green',title:'HS codes per country, in one column',
+         why:'StoreRobo already exports country-specific HS codes, and a merchant review praises it. Worth repeating in the App Store listing.',status:'Not relevant',statusTone:'grey'}
+      ],
+      sourceCols: [{key:'name',header:'Source'},{key:'type',header:'How it is read',width:200},{key:'freq',header:'Updates',width:120},{key:'checked',header:'Last checked',width:130},{key:'found',header:'New this period',width:130,align:'right'}],
+      sources: [
+        {id:1,name:'Shopify developer changelog',type:'RSS feed',freq:'Several a week',checked:'Today 6:01 AM',found:'3'},
+        {id:2,name:'Shopify API release notes',type:'Page, checked for changes',freq:'Quarterly',checked:'Today 6:01 AM',found:'1'},
+        {id:3,name:'Shopify API version schedule',type:'Page, checked for changes',freq:'Quarterly',checked:'Today 6:01 AM',found:'0'},
+        {id:4,name:'Matrixify release notes',type:'Page, checked for changes',freq:'Weekly',checked:'Today 6:02 AM',found:'5'},
+        {id:5,name:'Altera App Store changelog',type:'App Store listing',freq:'Irregular',checked:'Today 6:02 AM',found:'0'},
+        {id:6,name:'Migrate Go App Store listing',type:'App Store listing',freq:'Irregular',checked:'Today 6:02 AM',found:'0'}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

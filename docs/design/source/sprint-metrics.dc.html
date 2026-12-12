@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StoreRobo sprint metrics</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/cookieyes/styles.css">
+<link rel="stylesheet" href="ds/cookieyes/tokens/fonts.css">
+<link rel="stylesheet" href="ds/cookieyes/tokens/fig-tokens.css">
+<link rel="stylesheet" href="ds/cookieyes/tokens/typography.css">
+<link rel="stylesheet" href="ds/cookieyes/components/integrations/fig-assets.css">
+<link rel="stylesheet" href="ds/cookieyes/components/product/fig-assets.css">
+<script src="ds/cookieyes/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--color-grey-50)}
+a{color:var(--color-primary-700)}a:hover{color:var(--color-primary-900)}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: var(--color-grey-50); font-family: var(--font-ui); color: var(--color-text-body);">
+
+<header style="background: var(--color-base-white); box-shadow: inset 0 -1px 0 var(--color-grey-100);">
+<div style="max-width: 1280px; margin: 0 auto; padding: 14px 32px 0; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px;">
+<div style="display: flex; align-items: center; gap: 10px; flex-grow: 1;">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: var(--color-primary-700); color: var(--color-base-white); display: flex; align-items: center; justify-content: center;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Icon" name="IconChartBarPopular" size="{{s20}}"></x-import>
+</div>
+<div>
+<div class="cy-text-lg-bold" style="color: var(--color-text-title);">StoreRobo sprint metrics</div>
+<div class="cy-text-xs" style="color: var(--color-grey-500);">Internal dashboard · data syncs daily at 6:00 AM IST</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+<sc-for list="{{sources}}" as="src" hint-placeholder-count="3">
+<span class="cy-text-xs-medium" style="display: inline-flex; align-items: center; gap: 6px; color: var(--color-grey-700);">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-green-700);"></span>{{src.label}} · {{src.time}}</span>
+</sc-for>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="outline" size="small">Sync now</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="text" size="small">Settings</x-import>
+</div>
+</div>
+<nav style="display: flex; gap: 24px;">
+<a href="Main.dc.html" class="cy-text-md-bold" style="text-decoration: none; padding: 10px 0; color: var(--color-primary-700); box-shadow: inset 0 -2px 0 var(--color-primary-700);">Sprint metrics</a>
+<a href="Watch.dc.html" class="cy-text-md-medium" style="text-decoration: none; padding: 10px 0; color: var(--color-grey-500);">Market and platform watch</a>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
+
+<section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<h1 class="cy-h4" style="margin: 0;">Sprint 25 Nov – 8 Dec 2026</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.TabPill" tabs="{{presets}}" value="{{preset}}" on-change="{{pickPreset}}"></x-import>
+<span class="cy-text-sm" style="color: var(--color-grey-500);">Wed 25 Nov – Tue 8 Dec · compared with 11 – 24 Nov</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="secondary" variant="outline" size="medium">Custom dates</x-import>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Button" type="primary" variant="solid" size="medium">Copy summary for Slack</x-import>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="7">
+<div style="background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 16px; display: flex; flex-direction: column; gap: 6px;">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-500);">{{k.label}}</span>
+<span style="font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 36px; color: var(--color-text-title);">{{k.value}}</span>
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="{{k.tone}}" variant="subtle" size="small">{{k.delta}}</x-import>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">{{k.note}}</span>
+</div>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 16px;">
+<div style="flex: 2 1 560px; min-width: 0; background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+<h2 class="cy-h6" style="margin: 0;">Installs vs uninstalls, by day</h2>
+<div style="display: flex; gap: 14px;">
+<span class="cy-text-xs-medium" style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--color-primary-700);"></span>Installs</span>
+<span class="cy-text-xs-medium" style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--color-grey-300);"></span>Uninstalls</span>
+</div>
+</div>
+<div style="display: flex; align-items: flex-end; gap: 6px; height: 200px; box-shadow: inset 0 -1px 0 var(--color-grey-100);">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="14">
+<div style="flex: 1 1 0; display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%;">
+<div style="width: 40%; max-width: 14px; height: {{d.inH}}; background: var(--color-primary-700); border-radius: 3px 3px 0 0;"></div>
+<div style="width: 40%; max-width: 14px; height: {{d.unH}}; background: var(--color-grey-300); border-radius: 3px 3px 0 0;"></div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 6px; margin-top: -8px;">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="14">
+<span class="cy-text-xs" style="flex: 1 1 0; text-align: center; color: var(--color-grey-500);">{{d.label}}</span>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 300px; min-width: 0; background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+<h2 class="cy-h6" style="margin: 0;">New subscriptions by plan</h2>
+<sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; justify-content: space-between;"><span class="cy-text-sm-medium">{{p.label}}</span><span class="cy-text-sm-medium" style="color: var(--color-text-title);">{{p.count}}</span></div>
+<div style="height: 8px; border-radius: 4px; background: var(--color-grey-50); box-shadow: inset 0 0 0 1px var(--color-grey-100);"><div style="height: 8px; border-radius: 4px; width: {{p.w}}; background: var(--color-primary-700);"></div></div>
+</div>
+</sc-for>
+<div style="margin-top: auto; padding-top: 12px; box-shadow: inset 0 1px 0 var(--color-grey-100); display: flex; flex-direction: column; gap: 4px;">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-500);">App credits issued</span>
+<span class="cy-text-md-bold" style="color: var(--color-text-title);">4 credits · $86.00</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">From Shopify app credit events</span>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 16px;">
+<div style="flex: 1 1 460px; min-width: 0; background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+<h2 class="cy-h6" style="margin: 0;">Uninstall reasons</h2>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">61 of 187 uninstalls gave a reason · a merchant can pick more than one</span>
+</div>
+<sc-for list="{{reasons}}" as="r" hint-placeholder-count="8">
+<div style="display: grid; grid-template-columns: 200px minmax(0, 1fr) 28px; align-items: center; gap: 10px;">
+<span class="cy-text-sm">{{r.label}}</span>
+<div style="height: 10px; border-radius: 4px; background: var(--color-grey-50);"><div style="height: 10px; border-radius: 4px; width: {{r.w}}; background: var(--color-primary-500);"></div></div>
+<span class="cy-text-sm-medium" style="text-align: right; color: var(--color-text-title);">{{r.count}}</span>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 8px; background: var(--color-grey-50);">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-700);">Reasons merchants typed under "Other (please specify)"</span>
+<sc-for list="{{customReasons}}" as="cr" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 12px; align-items: baseline;">
+<span class="cy-text-sm" style="color: var(--color-text-title);">"{{cr.text}}"</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500); white-space: nowrap;">{{cr.meta}}</span>
+</div>
+</sc-for>
+<a href="#merchant-comments" class="cy-text-xs-medium" style="text-decoration: none;">See all 9 in merchant comments</a>
+</div>
+<div style="display: grid; grid-template-columns: 200px minmax(0, 1fr) 28px; align-items: center; gap: 10px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--color-grey-100);">
+<span class="cy-text-sm" style="color: var(--color-grey-500);">Scheduled cancellation (system)</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">Triggered by Shopify, not chosen by the merchant</span>
+<span class="cy-text-sm-medium" style="text-align: right; color: var(--color-grey-700);">14</span>
+</div>
+</div>
+
+<div style="flex: 1 1 460px; min-width: 0; background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap;">
+<h2 class="cy-h6" style="margin: 0;">Feedback widget ratings</h2>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">From #storerobo-feedback-ratings</span>
+</div>
+<div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
+<div style="display: flex; flex-direction: column;">
+<span style="font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 48px; color: var(--color-text-title);">4.3</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">38 ratings</span>
+</div>
+<div style="flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px;">
+<sc-for list="{{stars}}" as="s" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 24px; align-items: center; gap: 8px;">
+<span class="cy-text-xs-medium">{{s.label}}</span>
+<div style="height: 8px; border-radius: 4px; background: var(--color-grey-50);"><div style="height: 8px; border-radius: 4px; width: {{s.w}}; background: var(--color-green-700);"></div></div>
+<span class="cy-text-xs-medium" style="text-align: right;">{{s.count}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--color-grey-100);">
+<span class="cy-text-xs-medium" style="color: var(--color-grey-500);">Latest comments</span>
+<sc-for list="{{widgetComments}}" as="c" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: flex-start;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="{{c.tone}}" variant="subtle" size="small">{{c.rating}}</x-import>
+<div style="display: flex; flex-direction: column; min-width: 0;">
+<span class="cy-text-sm" style="color: var(--color-text-title);">{{c.text}}</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">{{c.meta}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-wrap: wrap; gap: 16px;">
+<div id="merchant-comments" style="flex: 1 1 100%; min-width: 0; background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<h2 class="cy-h6" style="margin: 0;">Merchant comments on uninstall</h2>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">16 written responses · 9 custom reasons · 7 extra comments on a listed reason</span>
+</div>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.TabPill" tabs="{{commentTabs}}" value="{{commentFilter}}" on-change="{{pickCommentFilter}}"></x-import>
+</div>
+<div style="overflow-x: auto;">
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Table" columns="{{commentCols}}" rows="{{commentRows}}" row-key="id"></x-import>
+</div>
+</div>
+
+<div style="flex: 1 1 100%; min-width: 0; background: var(--color-base-white); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-grey-100); padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+<h2 class="cy-h6" style="margin: 0;">New App Store reviews</h2>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="blue" variant="subtle" size="small">2 this sprint · avg 5.0</x-import>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px;">
+<sc-for list="{{reviews}}" as="rv" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 8px; background: var(--color-grey-50);">
+<div style="display: flex; justify-content: space-between; gap: 8px;">
+<span class="cy-text-sm-medium" style="color: var(--color-text-title);">{{rv.store}}</span>
+<x-import component-from-global-scope="CookieYesDesignSystem_87cc80.Badge" type="green" variant="subtle" size="small">{{rv.rating}}</x-import>
+</div>
+<span class="cy-text-sm">{{rv.text}}</span>
+<span class="cy-text-xs" style="color: var(--color-grey-500);">{{rv.meta}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<p class="cy-text-xs" style="margin: 0; color: var(--color-grey-500);">Sample data for layout only. Internal and team stores are excluded. All dates in IST.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2240}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { preset: 'current', commentFilter: 'all' }; }
+  renderVals() {
+    const ins = [14,17,12,19,16,9,11,15,18,13,20,17,12,21];
+    const uns = [13,15,12,16,14,10,9,14,15,12,16,14,13,14];
+    const lbl = ['25','26','27','28','29','30','1','2','3','4','5','6','7','8'];
+    const px = (v) => Math.round(v * 8) + 'px';
+    const reasons = [['Testing multiple apps',21],['Not using app now',12],['Other (please specify)',9],['Not working properly with store',6],['Not satisfied with app features',5],['Too expensive',4],['Store is closing or pausing',3],['Not satisfied with customer support',1]];
+    const stars = [['5 stars',26],['4 stars',5],['3 stars',3],['2 stars',1],['1 star',3]];
+    return {
+      s20: 20,
+      sources: [{label:'Partner API',time:'6:02 AM'},{label:'Slack',time:'6:02 AM'},{label:'Reviews',time:'6:03 AM'}],
+      presets: [{label:'This sprint',value:'current'},{label:'Last sprint',value:'last'},{label:'Last 30 days',value:'30d'},{label:'Last 3 sprints',value:'3s'}],
+      preset: this.state.preset,
+      pickPreset: (v) => this.setState({ preset: v }),
+      kpis: [
+        {label:'Installs',value:'214',delta:'+8.1%',tone:'green',note:'vs 198'},
+        {label:'Uninstalls',value:'187',delta:'+3.9%',tone:'red',note:'vs 180'},
+        {label:'Net merchant growth',value:'+27',delta:'+9',tone:'green',note:'vs +18'},
+        {label:'New subscriptions',value:'31',delta:'-6.1%',tone:'red',note:'vs 33'},
+        {label:'App credits',value:'4',delta:'+2',tone:'grey',note:'$86.00 total'},
+        {label:'Avg widget rating',value:'4.3',delta:'+0.2',tone:'green',note:'38 ratings'},
+        {label:'New reviews',value:'2',delta:'+1',tone:'green',note:'avg 5.0'}
+      ],
+      days: ins.map((v, i) => ({ inH: px(v), unH: px(uns[i]), label: lbl[i] })),
+      plans: [['Basic',18],['Pro',11],['Enterprise',2]].map(([label,count]) => ({ label, count, w: Math.round(count / 18 * 100) + '%' })),
+      reasons: reasons.map(([label,count]) => ({ label, count, w: Math.round(count / 21 * 100) + '%' })),
+      stars: stars.map(([label,count]) => ({ label, count, w: Math.round(count / 26 * 100) + '%' })),
+      widgetComments: [
+        {rating:'5',tone:'green',text:'I am satisfied',meta:'store-a.myshopify.com · 7 Dec'},
+        {rating:'2',tone:'red',text:'Import of variants took too long',meta:'store-b.myshopify.com · 6 Dec'},
+        {rating:'4',tone:'green',text:'Good app, needs more export filters',meta:'store-c.myshopify.com · 4 Dec'}
+      ],
+      customReasons: [
+        {text:'Only needed it for a one-time migration',meta:'8 Dec'},
+        {text:'Moving the store to WooCommerce',meta:'5 Dec'},
+        {text:'Our developer built a custom script',meta:'2 Dec'},
+        {text:'Need Google Sheets sync',meta:'27 Nov'}
+      ],
+      commentTabs: [{label:'All',value:'all'},{label:'Custom reasons',value:'custom'},{label:'Extra comments',value:'extra'}],
+      commentFilter: this.state.commentFilter,
+      pickCommentFilter: (v) => this.setState({ commentFilter: v }),
+      commentCols: [{key:'date',header:'Date',width:80},{key:'store',header:'Store',width:210},{key:'type',header:'Type',width:140},{key:'reason',header:'Selected reason',width:230},{key:'comment',header:'What the merchant wrote'}],
+      commentRows: [
+        {id:1,kind:'custom',date:'8 Dec',store:'store-d.myshopify.com',type:'Custom reason',reason:'Other (please specify)',comment:'Only needed it for a one-time migration'},
+        {id:2,kind:'extra',date:'6 Dec',store:'store-e.myshopify.com',type:'Extra comment',reason:'Too expensive',comment:'Pro plan is more than we need'},
+        {id:3,kind:'custom',date:'5 Dec',store:'store-j.myshopify.com',type:'Custom reason',reason:'Other (please specify)',comment:'Moving the store to WooCommerce'},
+        {id:4,kind:'extra',date:'3 Dec',store:'store-f.myshopify.com',type:'Extra comment',reason:'Not working properly with store',comment:'Metafields did not import'},
+        {id:5,kind:'custom',date:'2 Dec',store:'store-k.myshopify.com',type:'Custom reason',reason:'Other (please specify)',comment:'Our developer built a custom script'},
+        {id:6,kind:'extra',date:'29 Nov',store:'store-g.myshopify.com',type:'Extra comment',reason:'Testing multiple apps',comment:'Chose another app'}
+      ].filter((r) => this.state.commentFilter === 'all' || r.kind === this.state.commentFilter),
+      reviews: [
+        {store:'Store H',rating:'5 stars',text:'Moved our whole catalogue in an afternoon. Support answered within the hour.',meta:'United States · 5 Dec'},
+        {store:'Store I',rating:'5 stars',text:'Scheduled exports to our FTP work reliably.',meta:'United Kingdom · 1 Dec'}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
