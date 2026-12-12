@@ -1,4 +1,4 @@
-// Google sign-in limited to ALLOWED_EMAIL_DOMAINS. See docs/BUILD_SPEC.md section 8.
+// Google sign-in limited to ALLOWED_EMAIL_DOMAINS (domains or exact addresses). See docs/BUILD_SPEC.md section 8.
 // Docs: https://authjs.dev/getting-started/providers/google
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";

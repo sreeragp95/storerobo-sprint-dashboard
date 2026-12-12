@@ -49,6 +49,9 @@ model PartnerEvent {
   creditAmount Decimal? @db.Decimal(12, 2)
   currency     String?
   isInternal   Boolean  @default(false)
+  /// Uninstall of a store that was already closed (its previous relationship event was a deactivation).
+  /// Shopify sends these when it deletes closed stores; they are not merchants leaving the app.
+  afterClosure Boolean  @default(false)
   raw          Json
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)

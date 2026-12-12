@@ -17,6 +17,8 @@ export type EventRow = {
   creditName: string | null;
   creditAmount: number | null;
   currency: string | null;
+  /** Uninstall of a store that was already closed; see src/lib/partner/closure.ts. */
+  afterClosure: boolean;
 };
 
 export type RatingRow = {
@@ -40,6 +42,11 @@ export type ReviewRow = {
 
 const inRange = (d: string, r: DateRange) => r.from <= d && d <= r.to;
 const eventsIn = (events: EventRow[], r: DateRange) => events.filter((e) => inRange(istDate(e.occurredAt), r));
+
+/** An uninstall by a store that was still open: a merchant leaving the app. */
+export const isMerchantUninstall = (e: EventRow) => e.type === "RELATIONSHIP_UNINSTALLED" && !e.afterClosure;
+/** An uninstall Shopify sent when it deleted a store that had already closed. */
+export const isClosedStoreRemoval = (e: EventRow) => e.type === "RELATIONSHIP_UNINSTALLED" && e.afterClosure;
 
 // ---------- Subscriptions ----------
 
@@ -123,8 +130,14 @@ export function commentType(reasons: string[]): CommentType {
 // ---------- Main ----------
 
 export type Kpis = {
+  /** New installs only (RELATIONSHIP_INSTALLED), matching Shopify's install events. */
   installs: number;
+  reactivations: number;
+  /** Uninstalls by stores that were still open. */
   uninstalls: number;
+  /** Uninstalls of already-closed stores, shown in a note but not counted. */
+  closedStoreRemovals: number;
+  deactivations: number;
   netGrowth: number;
   newSubscriptions: number;
   planChanges: number;
@@ -171,8 +184,10 @@ export function computeKpis(
 ): Kpis {
   const ev = eventsIn(events, range);
   const count = (t: string) => ev.filter((e) => e.type === t).length;
-  const installs = count("RELATIONSHIP_INSTALLED") + count("RELATIONSHIP_REACTIVATED");
-  const uninstalls = count("RELATIONSHIP_UNINSTALLED");
+  const installs = count("RELATIONSHIP_INSTALLED");
+  const reactivations = count("RELATIONSHIP_REACTIVATED");
+  const uninstalls = ev.filter(isMerchantUninstall).length;
+  const closedStoreRemovals = ev.filter(isClosedStoreRemoval).length;
   const deactivations = count("RELATIONSHIP_DEACTIVATED");
 
   const acts = activations.filter((a) => inRange(istDate(a.event.occurredAt), range));
@@ -185,8 +200,12 @@ export function computeKpis(
 
   return {
     installs,
+    reactivations,
     uninstalls,
-    netGrowth: installs - uninstalls - deactivations,
+    closedStoreRemovals,
+    deactivations,
+    // Matches the Partner Dashboard's merchant growth: stores joining minus stores leaving.
+    netGrowth: installs + reactivations - deactivations - uninstalls,
     newSubscriptions: acts.filter((a) => a.kind === "new").length,
     planChanges: acts.filter((a) => a.kind === "plan_change").length,
     credits: {
@@ -205,8 +224,8 @@ export function buildSeries(range: DateRange, events: EventRow[], sprints: Sprin
   const bucket = (from: string, to: string) => {
     const inB = ev.filter((e) => inRange(istDate(e.occurredAt), { from, to }));
     return {
-      installs: inB.filter((e) => e.type === "RELATIONSHIP_INSTALLED" || e.type === "RELATIONSHIP_REACTIVATED").length,
-      uninstalls: inB.filter((e) => e.type === "RELATIONSHIP_UNINSTALLED").length,
+      installs: inB.filter((e) => e.type === "RELATIONSHIP_INSTALLED").length,
+      uninstalls: inB.filter(isMerchantUninstall).length,
     };
   };
 
@@ -252,7 +271,7 @@ export function computeMetrics(input: {
   }
 
   const uninstalls = ev
-    .filter((e) => e.type === "RELATIONSHIP_UNINSTALLED")
+    .filter(isMerchantUninstall)
     .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime());
   const merchantReasons = new Map<string, number>();
   let system = 0;
@@ -326,8 +345,8 @@ export function slackSummary(title: string, comparisonLabel: string, k: Kpis, pr
   return [
     `*StoreRobo: ${title}${soFar ? " (so far)" : ""}*`,
     `Compared with ${comparisonLabel}`,
-    `• Installs: ${k.installs}${change(k.installs, prev.installs)}`,
-    `• Uninstalls: ${k.uninstalls}${change(k.uninstalls, prev.uninstalls)}`,
+    `• Installs: ${k.installs}${change(k.installs, prev.installs)}${k.reactivations ? ` (+${k.reactivations} reactivations)` : ""}`,
+    `• Uninstalls: ${k.uninstalls}${change(k.uninstalls, prev.uninstalls)}${k.closedStoreRemovals ? ` (plus ${k.closedStoreRemovals} closed stores removed by Shopify, not counted)` : ""}`,
     `• Net merchant growth: ${k.netGrowth}`,
     `• New subscriptions: ${k.newSubscriptions}${change(k.newSubscriptions, prev.newSubscriptions)} (plan changes: ${k.planChanges})`,
     `• App credits: ${k.credits.count} (${formatMoney(k.credits.totals)})`,

@@ -78,7 +78,7 @@ export async function loadDashboard(preset: Preset, custom?: DateRange): Promise
       select: {
         type: true, occurredAt: true, shopId: true, shopDomain: true, reasons: true, description: true,
         chargeId: true, chargeName: true, chargeAmount: true, chargeIsTest: true,
-        creditName: true, creditAmount: true, currency: true,
+        creditName: true, creditAmount: true, currency: true, afterClosure: true,
       },
     }),
     db.widgetRating.findMany({

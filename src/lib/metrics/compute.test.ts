@@ -26,6 +26,7 @@ function ev(type: string, at: string, extra: Partial<EventRow> = {}): EventRow {
     creditName: null,
     creditAmount: null,
     currency: null,
+    afterClosure: false,
     ...extra,
   };
 }
@@ -98,7 +99,7 @@ describe("classifyActivations", () => {
 describe("computeKpis", () => {
   const range = { from: "2026-12-01", to: "2026-12-07" };
 
-  it("counts installs with reactivations, and net growth subtracts uninstalls and deactivations", () => {
+  it("counts new installs only, and net growth adds reactivations and subtracts deactivations and uninstalls", () => {
     const events = [
       ev("RELATIONSHIP_INSTALLED", "2026-12-01T10:00:00Z"),
       ev("RELATIONSHIP_INSTALLED", "2026-12-02T10:00:00Z"),
@@ -108,7 +109,18 @@ describe("computeKpis", () => {
       ev("RELATIONSHIP_INSTALLED", "2026-12-09T10:00:00Z"), // outside range
     ];
     const k = computeKpis(range, events, [], [], []);
-    expect(k).toMatchObject({ installs: 3, uninstalls: 1, netGrowth: 1 });
+    expect(k).toMatchObject({ installs: 2, reactivations: 1, uninstalls: 1, deactivations: 1, netGrowth: 1 });
+  });
+
+  it("does not count uninstalls of already-closed stores, so a closed store is only subtracted once", () => {
+    const events = [
+      ev("RELATIONSHIP_INSTALLED", "2026-12-01T10:00:00Z"),
+      ev("RELATIONSHIP_DEACTIVATED", "2026-12-02T10:00:00Z", { shopId: "closed" }),
+      ev("RELATIONSHIP_UNINSTALLED", "2026-12-03T10:00:00Z", { shopId: "closed", afterClosure: true }),
+      ev("RELATIONSHIP_UNINSTALLED", "2026-12-04T10:00:00Z", { shopId: "old-closed", afterClosure: true }),
+    ];
+    const k = computeKpis(range, events, [], [], []);
+    expect(k).toMatchObject({ installs: 1, uninstalls: 0, closedStoreRemovals: 2, deactivations: 1, netGrowth: 0 });
   });
 
   it("uses IST dates for the range boundary", () => {

@@ -33,9 +33,9 @@ function Badge({ kpi, soFar }: { kpi: Kpi; soFar: boolean }) {
 
 export function KpiCards({ k, prev, soFar }: { k: Kpis; prev: Kpis; soFar: boolean }) {
   const kpis: Kpi[] = [
-    { label: "Installs", value: String(k.installs), current: k.installs, previous: prev.installs, direction: "up_good", note: `Was ${prev.installs} · includes reactivations` },
-    { label: "Uninstalls", value: String(k.uninstalls), current: k.uninstalls, previous: prev.uninstalls, direction: "up_bad", note: `Was ${prev.uninstalls}` },
-    { label: "Net growth", value: `${k.netGrowth > 0 ? "+" : ""}${k.netGrowth}`, current: k.netGrowth, previous: prev.netGrowth, direction: "up_good", note: `Was ${prev.netGrowth} · after deactivations`, absolute: true },
+    { label: "Installs", value: String(k.installs), current: k.installs, previous: prev.installs, direction: "up_good", note: `Was ${prev.installs} · +${k.reactivations} reactivated` },
+    { label: "Uninstalls", value: String(k.uninstalls), current: k.uninstalls, previous: prev.uninstalls, direction: "up_bad", note: `Was ${prev.uninstalls}${k.closedStoreRemovals ? ` · ${k.closedStoreRemovals} closed stores removed by Shopify, not counted` : ""}` },
+    { label: "Net growth", value: `${k.netGrowth > 0 ? "+" : ""}${k.netGrowth}`, current: k.netGrowth, previous: prev.netGrowth, direction: "up_good", note: `Was ${prev.netGrowth} · +${k.reactivations} reactivated, −${k.deactivations} closed`, absolute: true },
     { label: "New subscriptions", value: String(k.newSubscriptions), current: k.newSubscriptions, previous: prev.newSubscriptions, direction: "up_good", note: `Plan changes: ${k.planChanges}` },
     { label: "App credits", value: String(k.credits.count), current: k.credits.count, previous: prev.credits.count, direction: "neutral", note: formatMoney(k.credits.totals) },
     { label: "Widget rating", value: k.widgetAverage === null ? "–" : k.widgetAverage.toFixed(1), current: k.widgetAverage, previous: prev.widgetAverage, direction: "up_good", note: `${k.widgetCount} rating${k.widgetCount === 1 ? "" : "s"}`, absolute: true },

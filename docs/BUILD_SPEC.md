@@ -62,7 +62,7 @@ Metrics shown for the chosen range:
 | `SLACK_CHANNEL_ID` | ID of the `#storerobo-feedback-ratings` channel |
 | `REVIEWS_URL` | `https://apps.shopify.com/storerobo-import-export-app/reviews` |
 | `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Auth.js Google sign-in |
-| `ALLOWED_EMAIL_DOMAINS` | `mozilor.com` (comma separated list) |
+| `ALLOWED_EMAIL_DOMAINS` | `mozilor.com` (comma separated list of domains or exact email addresses) |
 | `CRON_SECRET` | Protects the sync endpoint |
 
 Provide a `.env.example` with all of these.
@@ -99,9 +99,9 @@ All Partner and Slack metrics leave out rows where `isInternal` is true. App Sto
 
 | Metric | Definition |
 |---|---|
-| Installs | Count of `RELATIONSHIP_INSTALLED` + `RELATIONSHIP_REACTIVATED` events. Re-opened stores count, to match the Partner Dashboard |
-| Uninstalls | Count of `RELATIONSHIP_UNINSTALLED` events |
-| Net merchant growth | Installs (which already include reactivations) minus uninstalls minus `RELATIONSHIP_DEACTIVATED` events |
+| Installs | Count of `RELATIONSHIP_INSTALLED` events only, matching Shopify's "Install events". Reactivations (`RELATIONSHIP_REACTIVATED`) are counted separately and shown in the card's note |
+| Uninstalls | Count of `RELATIONSHIP_UNINSTALLED` events from stores that were still open. An uninstall whose shop's previous relationship event was `RELATIONSHIP_DEACTIVATED` is a **closed-store removal**: Shopify sends it when it deletes a store that had already closed, with no reason. These are flagged (`afterClosure`) at sync time, excluded from uninstalls, the chart and the reasons, and shown in the card's note. Checked on 4–17 Jun 2026: 244 of 337 uninstalls were closed-store removals, 64 of them on 9 Jun |
+| Net merchant growth | Installs + reactivations − deactivations − uninstalls (closed-store removals excluded, so a closed store is subtracted once). Matches the Partner Dashboard's "Merchant growth": +15 for 4–17 Jun 2026 |
 | Uninstall reasons | The reason field holds the reasons the merchant picked. Split it on commas, trim, and count each reason. Map Shopify's raw values to readable labels, and show any unknown value as it is. Show "Scheduled cancellation (system)" apart from merchant-chosen reasons, since the system triggers it, not the merchant. Never split the description |
 | Uninstall comments | The description holds what the merchant typed. If the picked reasons include "Other (please specify)", the description is a **Custom reason**. Otherwise it is an **Extra comment**. List non-empty descriptions newest first, with shop domain, date, type and picked reasons |
 | New subscriptions | A `SUBSCRIPTION_CHARGE_ACTIVATED` event that is not a test charge and not $0, for a shop that had no active paid charge just before it. Reactivated paid subscriptions after a cancel count as new. Split by charge name (plan) |
@@ -209,7 +209,7 @@ Posted date: 2026-Dec-07 07:07:05 PM UTC
 
 ## 8. Auth
 
-- Google sign-in only. Allow only emails whose domain is in `ALLOWED_EMAIL_DOMAINS`.
+- Google sign-in only. Allow only emails listed in `ALLOWED_EMAIL_DOMAINS`: an entry with `@` is one exact address, any other entry is a domain.
 - Every page and API route needs sign-in, including `POST /api/sync`. The only exception is the cron route, which uses `CRON_SECRET`.
 
 ---

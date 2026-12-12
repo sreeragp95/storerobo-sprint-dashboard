@@ -66,6 +66,7 @@ export async function runAllSyncs(): Promise<SourceOutcome[]> {
   const { syncSlackRatings } = await import("@/lib/slack/sync");
   const { syncAppReviews } = await import("@/lib/reviews/sync");
   const { recomputeInternalFlags } = await import("@/lib/internal-stores-db");
+  const { markClosedStoreUninstalls } = await import("@/lib/partner/closure");
 
   const outcomes = [
     await runSource("PARTNER_API", () => syncPartnerEvents()),
@@ -74,5 +75,6 @@ export async function runAllSyncs(): Promise<SourceOutcome[]> {
   ];
   // Widget ratings use internal shops found in Partner data, so refresh flags at the end.
   await recomputeInternalFlags();
+  await markClosedStoreUninstalls();
   return outcomes;
 }

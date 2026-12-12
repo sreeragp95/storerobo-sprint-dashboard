@@ -5,6 +5,7 @@ import { recomputeInternalFlags } from "@/lib/internal-stores-db";
 import { classifyActivations, computeKpis, type EventRow } from "@/lib/metrics/compute";
 import { loadSprints } from "@/lib/metrics/dashboard";
 import { istRangeToUtc } from "@/lib/metrics/periods";
+import { markClosedStoreUninstalls } from "@/lib/partner/closure";
 import { syncPartnerEvents } from "@/lib/partner/sync";
 import { syncAppReviews } from "@/lib/reviews/sync";
 import { syncSlackRatings } from "@/lib/slack/sync";
@@ -51,6 +52,7 @@ async function main() {
     o.notes?.forEach((n) => console.log(`  ${n}`));
   }
   await recomputeInternalFlags();
+  await markClosedStoreUninstalls();
 
   // Totals for the last 4 completed sprints, using the section 5 definitions.
   const today = todayIST();
