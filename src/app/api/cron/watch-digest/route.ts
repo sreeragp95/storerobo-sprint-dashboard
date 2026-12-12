@@ -5,14 +5,16 @@ import { sendWeeklyDigest } from "@/lib/watch/alerts";
 
 export async function GET(request: Request) {
   if (!cronAuthorised(request.headers.get("authorization"))) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  const run = await db.syncRun.create({ data: { source: "watch:weekly digest", status: "running" } });
+  let runId: number | null = null;
   try {
+    runId = (await db.syncRun.create({ data: { source: "watch:weekly digest", status: "running" } })).id;
     const message = await sendWeeklyDigest();
-    await db.syncRun.update({ where: { id: run.id }, data: { status: "success", finishedAt: new Date() } });
+    await db.syncRun.update({ where: { id: runId }, data: { status: "success", finishedAt: new Date() } });
     return Response.json({ message });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    await db.syncRun.update({ where: { id: run.id }, data: { status: "failed", finishedAt: new Date(), error: message } });
+    console.error("[watch-digest]", err);
+    if (runId !== null) await db.syncRun.update({ where: { id: runId }, data: { status: "failed", finishedAt: new Date(), error: message } }).catch(() => {});
     return Response.json({ error: message }, { status: 500 });
   }
 }
