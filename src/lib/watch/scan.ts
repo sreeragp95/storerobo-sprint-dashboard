@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import type { WatchItem, WatchSource } from "@/generated/prisma/client";
 import { todayIST } from "@/lib/sprints";
 import type { SyncResult } from "@/lib/sync/runner";
-import { PROMPT_VERSION, WATCH_MODEL, applyRules, suggestForItem, type RelatedCandidate } from "./ai";
+import { PROMPT_VERSION, aiConfig, applyRules, suggestForBatch, suggestForItem, type AiResult, type RelatedCandidate } from "./ai";
 import { planUpserts, selectEntries } from "./dedupe";
 import { politeFetch } from "./fetch";
 import { listingBlocks, listingChanges } from "./parse-listing";
@@ -178,11 +178,19 @@ async function relatedCandidates(item: WatchItem): Promise<RelatedCandidate[]> {
 export async function classifyPending(opts: { sourceId?: number; budgetMs?: number; limit?: number; profile?: Profile } = {}) {
   const profile = opts.profile ?? loadProfile();
   const started = Date.now();
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
+  const config = aiConfig();
+  if (config.missingKey) {
     // Leave everything pending; it is read once the key is set.
     const left = await db.watchItem.count({ where: { aiStatus: { in: ["pending", "failed"] }, ...(opts.sourceId ? { sourceId: opts.sourceId } : {}) } });
-    return { done: 0, failed: 0, lastError: "ANTHROPIC_API_KEY is not set", left };
+    return { done: 0, failed: 0, lastError: config.missingKey, left };
   }
+  // Gemini's free tier allows few requests a minute and a day: one request at a time, spaced out,
+  // with several items in each request. Claude: one item per request, four at a time.
+  const gemini = config.provider === "gemini";
+  const workers = gemini ? 1 : 4;
+  const batchSize = gemini ? Math.max(1, Number(process.env.GEMINI_BATCH_SIZE ?? 8)) : 1;
+  const gapMs = gemini ? Number(process.env.GEMINI_MIN_INTERVAL_MS ?? 6500) : 0;
+  let lastCallAt = 0;
   const pending = await db.watchItem.findMany({
     where: { aiStatus: { in: ["pending", "failed"] }, ...(opts.sourceId ? { sourceId: opts.sourceId } : {}) },
     orderBy: [{ publishedAt: "asc" }, { id: "asc" }],
@@ -194,62 +202,83 @@ export async function classifyPending(opts: { sourceId?: number; budgetMs?: numb
   let lastError = "";
   const today = todayIST();
   const queue = [...pending];
+  type Pending = (typeof pending)[number];
+  const forAi = (item: Pending) => ({
+    sourceName: item.source.name,
+    kind: item.kind,
+    competitorName: item.source.competitorName,
+    title: item.rawTitle,
+    date: item.publishedAt?.toISOString().slice(0, 10) ?? null,
+    categories: item.categories,
+    link: item.link,
+    text: item.rawText,
+  });
+
+  const save = async (item: Pending, result: AiResult, related: RelatedCandidate[]) => {
+    if (!result.ok) {
+      failed++;
+      lastError = result.error;
+      await db.watchItem.update({ where: { id: item.id }, data: { aiStatus: "failed", aiError: result.error } });
+      return;
+    }
+    const r = applyRules(result.suggestion, {
+      kind: item.kind,
+      profileAreas: profile.areas,
+      candidateIds: new Set(related.map((c) => c.id)),
+      scheduleDeadline: item.source.method === "versionSchedule" && item.deadline ? item.deadline.toISOString().slice(0, 10) : null,
+      todayIst: today,
+    });
+    await db.watchItem.update({
+      where: { id: item.id },
+      data: {
+        aiStatus: "done",
+        aiError: null,
+        promptVersion: PROMPT_VERSION,
+        model: result.model ?? config.model,
+        relevant: r.relevant,
+        shownAsShopify: r.shownAsShopify,
+        type: r.type,
+        impact: r.impact,
+        areas: r.areas,
+        title: r.title,
+        whyItMatters: r.whyItMatters,
+        suggestedAction: r.suggestedAction,
+        deadline: r.deadline ? new Date(`${r.deadline}T00:00:00Z`) : null,
+        gap: r.gap,
+        relatedItemId: r.relatedItemId,
+      },
+    });
+    done++;
+  };
+
   const worker = async () => {
     while (queue.length) {
       if (opts.budgetMs && Date.now() - started > opts.budgetMs) return;
-      const item = queue.shift()!;
-      const related = await relatedCandidates(item);
-      const result = await suggestForItem(
-        {
-          sourceName: item.source.name,
-          kind: item.kind,
-          competitorName: item.source.competitorName,
-          title: item.rawTitle,
-          date: item.publishedAt?.toISOString().slice(0, 10) ?? null,
-          categories: item.categories,
-          link: item.link,
-          text: item.rawText,
-        },
-        profile,
-        related,
-      );
-      if (!result.ok) {
-        failed++;
-        lastError = result.error;
-        await db.watchItem.update({ where: { id: item.id }, data: { aiStatus: "failed", aiError: result.error } });
-        if (/API key/.test(result.error)) queue.length = 0; // no point trying the rest
-        continue;
+      const batch = queue.splice(0, batchSize);
+      const wait = lastCallAt + gapMs - Date.now();
+      if (wait > 0) {
+        if (opts.budgetMs && Date.now() + wait - started > opts.budgetMs) {
+          queue.unshift(...batch);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, wait));
       }
-      const r = applyRules(result.suggestion, {
-        kind: item.kind,
-        profileAreas: profile.areas,
-        candidateIds: new Set(related.map((c) => c.id)),
-        scheduleDeadline: item.source.method === "versionSchedule" && item.deadline ? item.deadline.toISOString().slice(0, 10) : null,
-        todayIst: today,
-      });
-      await db.watchItem.update({
-        where: { id: item.id },
-        data: {
-          aiStatus: "done",
-          aiError: null,
-          promptVersion: PROMPT_VERSION,
-          model: WATCH_MODEL,
-          relevant: r.relevant,
-          shownAsShopify: r.shownAsShopify,
-          type: r.type,
-          impact: r.impact,
-          areas: r.areas,
-          title: r.title,
-          whyItMatters: r.whyItMatters,
-          suggestedAction: r.suggestedAction,
-          deadline: r.deadline ? new Date(`${r.deadline}T00:00:00Z`) : null,
-          gap: r.gap,
-          relatedItemId: r.relatedItemId,
-        },
-      });
-      done++;
+      const ids = new Set(batch.map((i) => i.id));
+      const related = (await relatedCandidates(batch[0])).filter((c) => !ids.has(c.id));
+      lastCallAt = Date.now();
+      const results =
+        batch.length > 1
+          ? await suggestForBatch(batch.map((item) => ({ id: item.id, item: forAi(item) })), profile, related, config)
+          : new Map([[batch[0].id, await suggestForItem(forAi(batch[0]), profile, related, config)]]);
+      let stop = false;
+      for (const item of batch) {
+        const result = results.get(item.id)!;
+        await save(item, result, related);
+        if (!result.ok && (/API key/.test(result.error) || result.rateLimited)) stop = true;
+      }
+      if (stop) queue.length = 0; // no point trying the rest now
     }
   };
-  await Promise.all(Array.from({ length: 4 }, worker));
-  return { done, failed, lastError, left: queue.length };
+  await Promise.all(Array.from({ length: workers }, worker));
+  return { done, failed, lastError, left: pending.length - done - failed };
 }

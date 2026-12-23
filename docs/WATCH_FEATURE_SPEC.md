@@ -65,7 +65,7 @@ Phase 8 creates a first draft of this file from what the spec says. The PM corre
 
 ## 4. AI step
 
-Each new item is sent to the Anthropic API (model `claude-sonnet-5-5`, structured JSON output) with the StoreRobo profile and the item text. The response is stored with the prompt version used.
+Each new item is sent to the AI provider (Gemini on its free tier when `GEMINI_API_KEY` is set, model `GEMINI_MODEL`, default `gemini-flash-latest`; otherwise the Anthropic API with `claude-sonnet-5-5`), structured JSON output, with the StoreRobo profile and the item text. To fit the free tier, Gemini gets several items per request (`GEMINI_BATCH_SIZE`, default 8, each item text cut to 4,000 characters), low thinking, one request at a time spaced by `GEMINI_MIN_INTERVAL_MS`. Each model has its own daily quota, so when a model is busy or out of quota the request moves along `GEMINI_FALLBACK_MODEL`; when all are, the AI step stops and the rest wait for the next scan. Each item stores the model that answered. The response is stored with the prompt version used.
 
 | Field | Values | Rule |
 |---|---|---|
@@ -132,7 +132,9 @@ Both go to `SLACK_WATCH_CHANNEL_ID`. The bot from the metrics dashboard is reuse
 
 | Name | Purpose |
 |---|---|
-| `ANTHROPIC_API_KEY` | AI step |
+| `GEMINI_API_KEY` | AI step (free tier; used when set) |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `GEMINI_BATCH_SIZE`, `GEMINI_MIN_INTERVAL_MS`, `GEMINI_THINKING_LEVEL` | Optional Gemini tuning (see `.env.example`) |
+| `ANTHROPIC_API_KEY` | AI step with Claude (paid); `WATCH_AI_PROVIDER=anthropic` forces it |
 | `SLACK_WATCH_CHANNEL_ID` | Urgent alerts and weekly digest |
 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | Creating Jira tickets from drafts |
 | `JIRA_DEFAULT_PROJECT` | `IS` |

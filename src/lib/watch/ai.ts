@@ -1,11 +1,32 @@
-// AI step: Claude reads one watch item with the StoreRobo profile and suggests how it matters.
+// AI step: a model reads one watch item with the StoreRobo profile and suggests how it matters.
 // See docs/WATCH_FEATURE_SPEC.md section 4. The AI suggests; the PM decides.
+// Two providers: Gemini (free tier, set GEMINI_API_KEY) or Claude (ANTHROPIC_API_KEY).
+// WATCH_AI_PROVIDER picks one; unset, Gemini is used when its key is set.
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { Profile } from "./profile";
 
 export const WATCH_MODEL = "claude-sonnet-5-5";
+export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
+/** Tried in turn when a model is busy or out of its daily quota. GEMINI_FALLBACK_MODEL="none" turns this off. */
+export const DEFAULT_GEMINI_FALLBACK_MODELS = "gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.1-flash-lite";
+
+export type AiProvider = "gemini" | "anthropic";
+export type AiConfig = { provider: AiProvider; model: string; missingKey: string | null };
+
+/** Which provider and model the AI step uses, and what is missing if it cannot run. */
+export function aiConfig(env: Record<string, string | undefined> = process.env): AiConfig {
+  const asked = env.WATCH_AI_PROVIDER?.trim().toLowerCase();
+  const provider: AiProvider = asked === "anthropic" || asked === "gemini" ? asked : env.GEMINI_API_KEY ? "gemini" : "anthropic";
+  if (provider === "gemini")
+    return { provider, model: env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL, missingKey: env.GEMINI_API_KEY ? null : "GEMINI_API_KEY is not set" };
+  return {
+    provider,
+    model: WATCH_MODEL,
+    missingKey: env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN ? null : "ANTHROPIC_API_KEY is not set",
+  };
+}
 /** Bump when the prompt or schema changes; stored on every item. */
 export const PROMPT_VERSION = "watch-2026-12-12.1";
 
@@ -76,9 +97,11 @@ The StoreRobo profile below is the only source of truth about what StoreRobo has
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic());
 
-export type AiResult = { ok: true; suggestion: Suggestion } | { ok: false; error: string };
+/** rateLimited: stop the batch; the rest stay pending for the next scan. */
+/** model: the model that answered, when it differs from the configured one (Gemini fallback). */
+export type AiResult = { ok: true; suggestion: Suggestion; model?: string } | { ok: false; error: string; rateLimited?: boolean };
 
-export async function suggestForItem(item: ItemForAi, profile: Profile, related: RelatedCandidate[]): Promise<AiResult> {
+export function buildUpdateText(item: ItemForAi, related: RelatedCandidate[]): string {
   const update = [
     `Source: ${item.sourceName} (${item.kind === "shopify" ? "Shopify platform" : `competitor: ${item.competitorName ?? item.sourceName}`})`,
     `Title: ${item.title}`,
@@ -96,7 +119,185 @@ export async function suggestForItem(item: ItemForAi, profile: Profile, related:
   ]
     .filter((l) => l !== "")
     .join("\n");
+  return update;
+}
 
+export async function suggestForItem(item: ItemForAi, profile: Profile, related: RelatedCandidate[], config: AiConfig = aiConfig()): Promise<AiResult> {
+  const update = buildUpdateText(item, related);
+  return config.provider === "gemini" ? suggestWithGemini(update, profile, config.model) : suggestWithClaude(update, profile);
+}
+
+// ---------- Gemini (REST, structured JSON output) ----------
+
+/** The Suggestion schema as JSON Schema, for Gemini's responseJsonSchema. */
+export function geminiResponseSchema(): Record<string, unknown> {
+  const schema = { ...(z.toJSONSchema(Suggestion) as Record<string, unknown>) };
+  delete schema.$schema;
+  return schema;
+}
+
+type GeminiCall = { ok: true; json: unknown; model?: string } | { ok: false; error: string; rateLimited?: boolean; overloaded?: boolean };
+
+/** One Gemini generateContent call with structured JSON output. */
+async function callGemini(system: string, user: string, schema: Record<string, unknown>, model: string, maxOutputTokens: number): Promise<GeminiCall> {
+  // Busy (500/503) and out of quota (429) are common on the free tier, and each model has its own
+  // daily quota: try the fallback models in turn, then stop the batch until the next scan.
+  const fallbacks = (process.env.GEMINI_FALLBACK_MODEL?.trim() || DEFAULT_GEMINI_FALLBACK_MODELS)
+    .split(",")
+    .map((m) => m.trim())
+    .filter((m) => m && m !== "none");
+  const models = [...new Set([model, ...fallbacks])];
+  let last: GeminiCall = { ok: false, error: "No Gemini model tried" };
+  for (const m of models) {
+    last = await callGeminiOnce(system, user, schema, m, maxOutputTokens);
+    if (last.ok) return { ...last, model: m };
+    if (!last.overloaded && !last.rateLimited) return last;
+  }
+  return { ok: false, rateLimited: true, error: last.ok ? "" : last.error };
+}
+
+async function callGeminiOnce(
+  system: string,
+  user: string,
+  schema: Record<string, unknown>,
+  model: string,
+  maxOutputTokens: number,
+): Promise<GeminiCall> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  // Thinking makes answers slower and uses up the free quota; this task needs little of it.
+  const thinkingLevel = process.env.GEMINI_THINKING_LEVEL?.trim() || "low";
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: schema,
+          maxOutputTokens,
+          temperature: 0.2,
+          ...(thinkingLevel === "default" ? {} : { thinkingConfig: { thinkingLevel } }),
+        },
+      }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!res.ok) {
+      const body = await res.text();
+      const message = (() => {
+        try {
+          return (JSON.parse(body) as { error?: { message?: string } }).error?.message ?? body;
+        } catch {
+          return body;
+        }
+      })().slice(0, 400);
+      if (res.status === 429) return { ok: false, rateLimited: true, error: `Gemini rate limit or daily quota reached; the rest wait for the next scan. ${message}`.slice(0, 500) };
+      if (res.status === 500 || res.status === 503)
+        return { ok: false, overloaded: true, error: `Gemini is busy (${res.status}); the rest wait for the next scan. ${message}`.slice(0, 500) };
+      if (res.status === 401 || res.status === 403 || /API key/i.test(message)) return { ok: false, error: `Gemini API key missing or invalid: ${message}`.slice(0, 500) };
+      return { ok: false, error: `Gemini API error ${res.status}: ${message}`.slice(0, 500) };
+    }
+    const data = (await res.json()) as {
+      candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+      promptFeedback?: { blockReason?: string };
+    };
+    if (data.promptFeedback?.blockReason) return { ok: false, error: `Gemini blocked this request (${data.promptFeedback.blockReason})` };
+    const candidate = data.candidates?.[0];
+    if (candidate?.finishReason === "MAX_TOKENS") return { ok: false, error: "The answer was cut off (max tokens)" };
+    const text = candidate?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? "").join("") ?? "";
+    if (!text) return { ok: false, error: `No answer returned (${candidate?.finishReason ?? "no candidate"})` };
+    try {
+      return { ok: true, json: JSON.parse(text) };
+    } catch {
+      return { ok: false, error: "Gemini returned text that is not JSON" };
+    }
+  } catch (err) {
+    return { ok: false, error: `Gemini request failed: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500) };
+  }
+}
+
+async function suggestWithGemini(update: string, profile: Profile, model: string): Promise<AiResult> {
+  const call = await callGemini(INSTRUCTIONS + profile.markdown, update, geminiResponseSchema(), model, 4000);
+  if (!call.ok) return call;
+  const parsed = Suggestion.safeParse(call.json);
+  if (!parsed.success) return { ok: false, error: `Gemini answer did not match the schema: ${parsed.error.message}`.slice(0, 500) };
+  return { ok: true, suggestion: parsed.data, model: call.model };
+}
+
+// ---------- Gemini, several items in one request ----------
+
+/** Each item's text is cut shorter in a batch so one request stays small. */
+const BATCH_TEXT_LIMIT = 4_000;
+
+export const BatchAnswer = z.object({
+  results: z.array(Suggestion.extend({ itemId: z.number().int().describe("The id of the item this answer is for.") })),
+});
+
+export function geminiBatchSchema(): Record<string, unknown> {
+  const schema = { ...(z.toJSONSchema(BatchAnswer) as Record<string, unknown>) };
+  delete schema.$schema;
+  return schema;
+}
+
+export function buildBatchText(items: { id: number; item: ItemForAi }[], related: RelatedCandidate[]): string {
+  const blocks = items.map(({ id, item }) =>
+    [
+      `<item id="${id}">`,
+      `Source: ${item.sourceName} (${item.kind === "shopify" ? "Shopify platform" : `competitor: ${item.competitorName ?? item.sourceName}`})`,
+      `Title: ${item.title}`,
+      `Date: ${item.date ?? "not given"}`,
+      item.categories.length ? `Tags: ${item.categories.join(", ")}` : "",
+      `Link: ${item.link}`,
+      "<update_text>",
+      item.text.slice(0, BATCH_TEXT_LIMIT),
+      "</update_text>",
+      "</item>",
+    ]
+      .filter((l) => l !== "")
+      .join("\n"),
+  );
+  return [
+    `There are ${items.length} separate updates below. Judge each one on its own and return exactly one result per item, with its itemId.`,
+    "",
+    ...blocks,
+    "",
+    related.length
+      ? `Earlier items (for relatedItemId; never an item's own id):\n${related.map((r) => `- ${r.id}: ${r.title} (${r.source}, ${r.date})`).join("\n")}`
+      : "Earlier items: none.",
+  ].join("\n");
+}
+
+/**
+ * Gemini only: one request for several items, to stay inside the free tier's daily request limit.
+ * Returns a result per item id; an item missing from the answer gets an error.
+ */
+export async function suggestForBatch(
+  items: { id: number; item: ItemForAi }[],
+  profile: Profile,
+  related: RelatedCandidate[],
+  config: AiConfig,
+): Promise<Map<number, AiResult>> {
+  const out = new Map<number, AiResult>();
+  const call = await callGemini(INSTRUCTIONS + profile.markdown, buildBatchText(items, related), geminiBatchSchema(), config.model, 1_500 + 900 * items.length);
+  if (!call.ok) {
+    for (const { id } of items) out.set(id, call);
+    return out;
+  }
+  const answers = (call.json as { results?: unknown }).results;
+  for (const a of Array.isArray(answers) ? answers : []) {
+    const parsed = Suggestion.extend({ itemId: z.number().int() }).safeParse(a);
+    if (!parsed.success) continue;
+    const { itemId, ...suggestion } = parsed.data;
+    if (items.some((i) => i.id === itemId) && !out.has(itemId)) out.set(itemId, { ok: true, suggestion, model: call.model });
+  }
+  for (const { id } of items) if (!out.has(id)) out.set(id, { ok: false, error: "Gemini left this item out of its answer; retried on the next scan" });
+  return out;
+}
+
+// ---------- Claude ----------
+
+async function suggestWithClaude(update: string, profile: Profile): Promise<AiResult> {
   try {
     const response = await anthropic().beta.messages.parse({
       model: WATCH_MODEL,
@@ -115,7 +316,7 @@ export async function suggestForItem(item: ItemForAi, profile: Profile, related:
     return { ok: true, suggestion: response.parsed_output };
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "Anthropic API key missing or invalid" };
-    if (err instanceof Anthropic.RateLimitError) return { ok: false, error: "Anthropic rate limit; will retry on the next scan" };
+    if (err instanceof Anthropic.RateLimitError) return { ok: false, rateLimited: true, error: "Anthropic rate limit; will retry on the next scan" };
     if (err instanceof Anthropic.APIError) return { ok: false, error: `Anthropic API error ${err.status}: ${err.message}`.slice(0, 500) };
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

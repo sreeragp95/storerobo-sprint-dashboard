@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyRules, type Suggestion } from "./ai";
+import { aiConfig, applyRules, buildBatchText, geminiBatchSchema, geminiResponseSchema, type Suggestion } from "./ai";
 import { planUpserts, selectEntries } from "./dedupe";
 import { listingBlocks, listingChanges } from "./parse-listing";
 import { parsePage } from "./parse-page";
@@ -169,5 +169,42 @@ describe("applyRules", () => {
   it("leaves impact alone when the deadline is 60 days or more away", () => {
     const r = applyRules({ ...base, impact: "Low", statedDeadline: "2027-03-01" }, { ...ctx, kind: "shopify" });
     expect(r.impact).toBe("Low");
+  });
+});
+
+describe("AI provider choice", () => {
+  it("uses Gemini when its key is set, Claude otherwise", () => {
+    expect(aiConfig({ GEMINI_API_KEY: "g" })).toEqual({ provider: "gemini", model: "gemini-flash-latest", missingKey: null });
+    expect(aiConfig({ ANTHROPIC_API_KEY: "a" })).toMatchObject({ provider: "anthropic", missingKey: null });
+    expect(aiConfig({})).toMatchObject({ provider: "anthropic", missingKey: "ANTHROPIC_API_KEY is not set" });
+  });
+  it("honours WATCH_AI_PROVIDER and GEMINI_MODEL", () => {
+    expect(aiConfig({ GEMINI_API_KEY: "g", ANTHROPIC_API_KEY: "a", WATCH_AI_PROVIDER: "anthropic" }).provider).toBe("anthropic");
+    expect(aiConfig({ WATCH_AI_PROVIDER: "gemini" })).toMatchObject({ provider: "gemini", missingKey: "GEMINI_API_KEY is not set" });
+    expect(aiConfig({ GEMINI_API_KEY: "g", GEMINI_MODEL: "gemini-x" }).model).toBe("gemini-x");
+  });
+  it("gives Gemini a JSON schema with every Suggestion field required", () => {
+    const schema = geminiResponseSchema() as { type: string; required: string[]; properties: Record<string, unknown>; $schema?: string };
+    expect(schema.type).toBe("object");
+    expect(schema.$schema).toBeUndefined();
+    expect(schema.required.sort()).toEqual(Object.keys(schema.properties).sort());
+    expect(schema.required).toContain("statedDeadline");
+  });
+});
+
+describe("Gemini batches", () => {
+  const item = (title: string) => ({ sourceName: "Matrixify release notes", kind: "competitor" as const, competitorName: "Matrixify", title, date: "2026-12-01", categories: [], link: "https://x", text: "y".repeat(10_000) });
+  it("puts each item in its own block, cut short, with the earlier items once", () => {
+    const text = buildBatchText([{ id: 7, item: item("A") }, { id: 9, item: item("B") }], [{ id: 3, title: "Old", source: "S", date: "2026-11-01" }]);
+    expect(text).toContain('<item id="7">');
+    expect(text).toContain('<item id="9">');
+    expect(text).toContain("There are 2 separate updates");
+    expect(text.match(/- 3: Old/g)).toHaveLength(1);
+    expect(text.length).toBeLessThan(2 * 4_500 + 1_000);
+  });
+  it("asks for a results array with an itemId on each answer", () => {
+    const schema = geminiBatchSchema() as { properties: { results: { type: string; items: { required: string[] } } } };
+    expect(schema.properties.results.type).toBe("array");
+    expect(schema.properties.results.items.required).toContain("itemId");
   });
 });

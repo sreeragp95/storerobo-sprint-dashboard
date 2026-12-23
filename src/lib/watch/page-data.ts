@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { loadSprints } from "@/lib/metrics/dashboard";
 import { formatRange, istRangeToUtc, resolvePeriod, type DateRange } from "@/lib/metrics/periods";
 import { addDays, todayIST } from "@/lib/sprints";
+import { aiConfig } from "./ai";
 import { daysUntil } from "./versions";
 
 export const WATCH_PRESETS = [
@@ -123,7 +124,7 @@ export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) 
     competitor,
     relatedNotes,
     pendingAiCount: pendingAi.length,
-    pendingAiError: !process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN ? "ANTHROPIC_API_KEY is not set" : (pendingAi.find((i) => i.aiError)?.aiError ?? null),
+    pendingAiError: aiConfig().missingKey ?? (pendingAi.find((i) => i.aiError)?.aiError ?? null),
     hiddenCount: classified.filter(hidden).length,
     competitorsQuiet,
     sources: sources.map((s) => ({ ...s, newThisPeriod: newBySource.get(s.id) ?? 0 })),
