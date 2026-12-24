@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getUser } from "@/auth";
+import { PageLoader } from "@/components/ui/loader";
 import { TopBar } from "@/components/dashboard/top-bar";
 import { Card } from "@/components/dashboard/ui";
 import { db } from "@/lib/db";
@@ -12,9 +13,23 @@ import { WatchScheduleEditor } from "./watch-schedule-editor";
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<TopBar status={null} showSync={false} />}>
+    <Suspense fallback={<Shell />}>
       <Settings />
     </Suspense>
+  );
+}
+
+function Shell() {
+  return (
+    <>
+      <TopBar status={null} showSync={false} />
+      <main className="mx-auto flex max-w-[1280px] flex-col gap-5 px-6 py-6">
+        <PageLoader label="Loading settings…" className="py-2" />
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="h-40 animate-pulse rounded-[12px] border border-border bg-card" />
+        ))}
+      </main>
+    </>
   );
 }
 

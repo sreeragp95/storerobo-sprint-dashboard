@@ -5,6 +5,7 @@ import { InstallsChart } from "@/components/dashboard/installs-chart";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
 import { PeriodHeader } from "@/components/dashboard/period-header";
 import { PlansCard, RatingsCard, ReasonsCard, ReviewsCard } from "@/components/dashboard/sections";
+import { PageLoader } from "@/components/ui/loader";
 import { TopBar } from "@/components/dashboard/top-bar";
 import { Card } from "@/components/dashboard/ui";
 import { loadDashboard, loadSyncStatus } from "@/lib/metrics/dashboard";
@@ -38,6 +39,7 @@ function Shell() {
     <>
       <TopBar status={null} showSync={false} />
       <main className="mx-auto flex max-w-[1280px] flex-col gap-5 px-6 py-6">
+        <PageLoader label="Loading dashboard…" className="py-2" />
         <div className="h-16 animate-pulse rounded-[12px] bg-card" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
           {Array.from({ length: 7 }, (_, i) => (

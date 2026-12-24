@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { startNavigationLoader } from "@/components/navigation-progress";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -73,6 +74,7 @@ export function PeriodHeader({ title, preset, presets, comparisonLabel, soFar, r
                 e.preventDefault();
                 if (from && to && from <= to) {
                   setCustomOpen(false);
+                  if (`/?p=custom&from=${from}&to=${to}` !== location.pathname + location.search) startNavigationLoader();
                   router.push(`/?p=custom&from=${from}&to=${to}`);
                 }
               }}

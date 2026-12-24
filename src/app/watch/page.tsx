@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getUser } from "@/auth";
 import { SyncNowButton } from "@/components/dashboard/sync-now-button";
+import { PageLoader } from "@/components/ui/loader";
 import { TopBar } from "@/components/dashboard/top-bar";
 import { formatDate } from "@/components/dashboard/ui";
 import { Badge, METHOD_LABELS, gapTone, impactTone, statusLabel, statusTone } from "@/components/watch/badges";
@@ -27,6 +28,7 @@ function Shell() {
     <>
       <TopBar status={null} showSync={false} page="watch" />
       <main className="mx-auto flex max-w-[1280px] flex-col gap-5 px-6 py-6">
+        <PageLoader label="Loading watch…" className="py-2" />
         <div className="h-20 animate-pulse rounded-[12px] bg-card" />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
