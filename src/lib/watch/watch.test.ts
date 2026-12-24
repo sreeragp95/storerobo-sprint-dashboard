@@ -7,6 +7,7 @@ import { listingBlocks, listingChanges } from "./parse-listing";
 import { parsePage } from "./parse-page";
 import { parseRss } from "./parse-rss";
 import { parseProfile } from "./profile";
+import { DEFAULT_WATCH_SCHEDULE, WEEKDAYS, WatchSchedule, describeSchedule, isScanDay, weekdayOf } from "./schedule";
 import { dateFromHeading, textHash } from "./text";
 import type { ScannedEntry } from "./types";
 import { daysUntil, parseVersionSchedule, versionItems } from "./versions";
@@ -206,5 +207,26 @@ describe("Gemini batches", () => {
     const schema = geminiBatchSchema() as { properties: { results: { type: string; items: { required: string[] } } } };
     expect(schema.properties.results.type).toBe("array");
     expect(schema.properties.results.items.required).toContain("itemId");
+  });
+});
+
+describe("Automatic scan schedule", () => {
+  // 2026-12-21 is a Monday.
+  const days = ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26"];
+  const runs = (s: WatchSchedule) => days.filter((d) => isScanDay(s, d)).map((d) => WEEKDAYS[weekdayOf(d)].slice(0, 3));
+  it("runs on the right days for each frequency", () => {
+    expect(runs({ enabled: true, frequency: "daily", weekday: 1 })).toHaveLength(7);
+    expect(runs({ enabled: true, frequency: "weekdays", weekday: 1 })).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri"]);
+    expect(runs({ enabled: true, frequency: "twice_weekly", weekday: 1 })).toEqual(["Mon", "Thu"]);
+    expect(runs({ enabled: true, frequency: "weekly", weekday: 3 })).toEqual(["Wed"]);
+  });
+  it("never runs when off", () => {
+    expect(runs({ enabled: false, frequency: "daily", weekday: 1 })).toEqual([]);
+    expect(describeSchedule({ enabled: false, frequency: "daily", weekday: 1 })).toMatch(/off/);
+  });
+  it("defaults to daily and rejects bad values", () => {
+    expect(DEFAULT_WATCH_SCHEDULE).toEqual({ enabled: true, frequency: "daily", weekday: 1 });
+    expect(WatchSchedule.safeParse({ enabled: true, frequency: "hourly", weekday: 1 }).success).toBe(false);
+    expect(WatchSchedule.safeParse({ enabled: true, frequency: "weekly", weekday: 7 }).success).toBe(false);
   });
 });

@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { ruleMatches, type ExclusionRule, type RuleType } from "@/lib/internal-stores";
 import { loadShops, recomputeInternalFlags } from "@/lib/internal-stores-db";
 import { SPRINT_LENGTH_DAYS, addDays, sprintName } from "@/lib/sprints";
+import { WatchSchedule, describeSchedule } from "@/lib/watch/schedule";
+import { saveWatchSchedule } from "@/lib/watch/schedule-db";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const RULE_TYPES: RuleType[] = ["domain_exact", "domain_contains", "owner_email_contains"];
@@ -110,4 +112,21 @@ export async function deleteRule(id: number): Promise<ActionResult> {
   await recomputeInternalFlags();
   revalidatePath("/", "layout");
   return { ok: true, message: "Rule deleted and internal flags recomputed" };
+}
+
+// ---------- Watch scan schedule ----------
+
+export async function updateWatchSchedule(input: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = WatchSchedule.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Choose a valid frequency" };
+  try {
+    await saveWatchSchedule(parsed.data, user.email ?? user.name ?? "unknown");
+  } catch (err) {
+    console.error("Saving the watch schedule failed", err);
+    return { ok: false, error: "Could not save. The AppSetting table may not be migrated on this database yet." };
+  }
+  revalidatePath("/settings");
+  revalidatePath("/watch");
+  return { ok: true, message: `Saved. ${describeSchedule(parsed.data)}` };
 }

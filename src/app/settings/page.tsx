@@ -5,8 +5,10 @@ import { Card } from "@/components/dashboard/ui";
 import { db } from "@/lib/db";
 import { loadSyncStatus } from "@/lib/metrics/dashboard";
 import { todayIST } from "@/lib/sprints";
+import { loadWatchSchedule } from "@/lib/watch/schedule-db";
 import { RulesEditor } from "./rules-editor";
 import { SprintsEditor } from "./sprints-editor";
+import { WatchScheduleEditor } from "./watch-schedule-editor";
 
 export default function SettingsPage() {
   return (
@@ -30,12 +32,17 @@ async function Settings() {
     );
   }
 
-  const [sprints, rules, ownerEmailCount, status] = await Promise.all([
+  const [sprints, rules, ownerEmailCount, status, watchSchedule] = await Promise.all([
     db.sprint.findMany({ orderBy: { startDate: "asc" } }),
     db.excludedStore.findMany({ orderBy: [{ ruleType: "asc" }, { value: "asc" }] }),
     db.shopOwner.count(),
     loadSyncStatus(),
+    loadWatchSchedule(),
   ]);
+  const { updatedBy, updatedAt, enabled, frequency, weekday } = watchSchedule;
+  const lastChange = updatedAt
+    ? `${updatedAt.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} IST${updatedBy ? ` by ${updatedBy}` : ""}`
+    : null;
   const day = (d: Date) => d.toISOString().slice(0, 10);
 
   return (
@@ -49,6 +56,9 @@ async function Settings() {
           </Card>
           <Card title="Internal store rules">
             <RulesEditor rules={rules} ownerEmailCount={ownerEmailCount} />
+          </Card>
+          <Card title="Market and platform watch: automatic scan">
+            <WatchScheduleEditor schedule={{ enabled, frequency, weekday }} lastChange={lastChange} />
           </Card>
         </div>
         <Card title="Sync history">

@@ -239,3 +239,12 @@ model WatchDecision {
 
   @@index([itemId, at])
 }
+
+/// Settings changed from the Settings page, one row per key. Value is JSON validated in code.
+/// Keys: "watchSchedule" (src/lib/watch/schedule.ts).
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
