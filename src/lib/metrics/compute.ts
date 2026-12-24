@@ -347,7 +347,7 @@ export function slackSummary(title: string, comparisonLabel: string, k: Kpis, pr
     `Compared with ${comparisonLabel}`,
     `• Installs: ${k.installs}${change(k.installs, prev.installs)}${k.reactivations ? ` (+${k.reactivations} reactivations)` : ""}`,
     `• Uninstalls: ${k.uninstalls}${change(k.uninstalls, prev.uninstalls)}${k.closedStoreRemovals ? ` (plus ${k.closedStoreRemovals} closed stores removed by Shopify, not counted)` : ""}`,
-    `• Net merchant growth: ${k.netGrowth}`,
+    `• Net merchant growth: ${k.netGrowth} (${k.installs} installed + ${k.reactivations} reopened − ${k.deactivations} closed − ${k.uninstalls} uninstalled)`,
     `• New subscriptions: ${k.newSubscriptions}${change(k.newSubscriptions, prev.newSubscriptions)} (plan changes: ${k.planChanges})`,
     `• App credits: ${k.credits.count} (${formatMoney(k.credits.totals)})`,
     `• Widget rating: ${k.widgetAverage ?? "–"} avg from ${k.widgetCount} ratings`,
