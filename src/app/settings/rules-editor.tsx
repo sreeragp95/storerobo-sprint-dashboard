@@ -11,7 +11,7 @@ const TYPE_LABELS: Record<string, string> = {
   domain_exact: "Exact domain",
 };
 
-export function RulesEditor({ rules, ownerEmailCount }: { rules: Rule[]; ownerEmailCount: number }) {
+export function RulesEditor({ rules, ownerEmailCount, testStores }: { rules: Rule[]; ownerEmailCount: number; testStores: string[] }) {
   const [ruleType, setRuleType] = useState("domain_exact");
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
@@ -33,6 +33,19 @@ export function RulesEditor({ rules, ownerEmailCount }: { rules: Rule[]; ownerEm
           contains&rdquo; rules can&apos;t match anything. Until owner emails are imported, only the domain rules apply.
         </p>
       )}
+
+      <div className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+        <p>
+          <span className="font-medium text-foreground">Excluded automatically: {testStores.length} stores that made a test charge.</span> Only
+          development stores can make test charges. For dev stores that never did, add an &ldquo;Exact domain&rdquo; rule below.
+        </p>
+        {testStores.length > 0 && (
+          <details className="mt-1">
+            <summary className="cursor-pointer select-none">Show stores</summary>
+            <p className="mt-1 break-words">{testStores.join(", ")}</p>
+          </details>
+        )}
+      </div>
 
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-muted-foreground">

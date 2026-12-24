@@ -149,6 +149,33 @@ describe("uninstall reasons and comments", () => {
     expect(reasonLabel("Too expensive")).toBe("Too expensive");
   });
 
+  it("counts translated Shopify reasons under the English reason", () => {
+    expect(reasonLabel("Probando varias apps")).toBe("Testing multiple apps");
+    expect(reasonLabel("Tester flere apps")).toBe("Testing multiple apps");
+    expect(reasonLabel("现在不使用此应用")).toBe("Not using app now");
+    expect(reasonLabel("Não estou usando o app no momento")).toBe("Not using app now");
+    // Curly apostrophe and trailing full stop don't matter.
+    expect(reasonLabel("N’utilise pas l’application pour le moment")).toBe("Not using app now");
+    expect(reasonLabel("No uso la aplicación actualmente.")).toBe("Not using app now");
+    expect(reasonLabel("Overig (specificeer)")).toBe("Other (please specify)");
+    // Unknown text is kept as it is.
+    expect(reasonLabel("Does not support the Locations feature")).toBe("Does not support the Locations feature");
+    expect(commentType(["Altro (specifica)"])).toBe("custom");
+
+    const m = computeMetrics({
+      range: { from: "2026-12-01", to: "2026-12-07" },
+      events: [
+        ev("RELATIONSHIP_UNINSTALLED", "2026-12-02T10:00:00Z", { reasons: ["Testing multiple apps"] }),
+        ev("RELATIONSHIP_UNINSTALLED", "2026-12-03T10:00:00Z", { reasons: ["Probando varias apps", "测试多个应用"] }),
+      ],
+      activations: [],
+      ratings: [],
+      reviews: [],
+      sprints: [],
+    });
+    expect(m.reasons.merchant).toEqual([{ reason: "Testing multiple apps", count: 2 }]);
+  });
+
   it("treats the description as a custom reason only when Other was picked", () => {
     expect(commentType(["Other (please specify)"])).toBe("custom");
     expect(commentType(["Too expensive"])).toBe("extra");

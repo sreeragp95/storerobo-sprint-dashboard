@@ -2,6 +2,7 @@
 // Inputs are plain rows that already exclude internal stores.
 import { addDays } from "@/lib/sprints";
 import { istDate, rangeLength, type DateRange, type SprintRow } from "./periods";
+import { englishReason } from "@/lib/partner/reason-translations";
 
 export type EventRow = {
   type: string;
@@ -116,15 +117,16 @@ export function classifyActivations(history: EventRow[]): ClassifiedActivation[]
 export const SYSTEM_REASON_LABEL = "Scheduled cancellation (system)";
 export const OTHER_REASON = "Other (please specify)";
 
+/** The label a reason is counted under: the system label, or Shopify's English wording for a translated reason. */
 export function reasonLabel(raw: string): string {
   if (/scheduled[\s_-]*cancel/i.test(raw)) return SYSTEM_REASON_LABEL;
-  return raw;
+  return englishReason(raw);
 }
 
 export type CommentType = "custom" | "extra";
 
 export function commentType(reasons: string[]): CommentType {
-  return reasons.some((r) => r.toLowerCase() === OTHER_REASON.toLowerCase()) ? "custom" : "extra";
+  return reasons.some((r) => reasonLabel(r) === OTHER_REASON) ? "custom" : "extra";
 }
 
 // ---------- Main ----------
@@ -276,8 +278,8 @@ export function computeMetrics(input: {
   const merchantReasons = new Map<string, number>();
   let system = 0;
   for (const u of uninstalls) {
-    for (const r of u.reasons) {
-      const label = reasonLabel(r);
+    // A reason counts once per uninstall, even if it arrived in two languages.
+    for (const label of new Set(u.reasons.map(reasonLabel))) {
       if (label === SYSTEM_REASON_LABEL) system++;
       else merchantReasons.set(label, (merchantReasons.get(label) ?? 0) + 1);
     }
@@ -288,7 +290,7 @@ export function computeMetrics(input: {
       date: istDate(u.occurredAt),
       shopDomain: u.shopDomain,
       type: commentType(u.reasons),
-      reasons: u.reasons.map(reasonLabel),
+      reasons: [...new Set(u.reasons.map(reasonLabel))],
       text: u.description!,
     }));
 

@@ -6,15 +6,18 @@ export async function loadRules(): Promise<ExclusionRule[]> {
   return db.excludedStore.findMany({ select: { ruleType: true, value: true } });
 }
 
-export type ShopRecord = { shopId: string | null; domains: string[]; emails: string[] };
+/** testCharge: the shop made a test charge. Only development stores can, so it is always internal. */
+export type ShopRecord = { shopId: string | null; domains: string[]; emails: string[]; testCharge?: boolean };
 
 /** Every known shop: Partner shops grouped by ID (domains change), plus Slack-only domains. */
 export async function loadShops(): Promise<ShopRecord[]> {
-  const [partner, owners, ratings] = await Promise.all([
+  const [partner, owners, ratings, testShops] = await Promise.all([
     db.partnerEvent.findMany({ distinct: ["shopId", "shopDomain"], select: { shopId: true, shopDomain: true } }),
     db.shopOwner.findMany({ select: { shopDomain: true, ownerEmail: true } }),
     db.widgetRating.findMany({ distinct: ["shopDomain"], select: { shopDomain: true } }),
+    db.partnerEvent.findMany({ where: { chargeIsTest: true }, distinct: ["shopId"], select: { shopId: true } }),
   ]);
+  const testShopIds = new Set(testShops.map((t) => t.shopId));
   const emailsByDomain = new Map<string, string[]>();
   for (const o of owners) {
     const d = normaliseDomain(o.shopDomain);
@@ -24,7 +27,7 @@ export async function loadShops(): Promise<ShopRecord[]> {
   const byShop = new Map<string, ShopRecord>();
   const partnerDomains = new Set<string>();
   for (const e of partner) {
-    const rec = byShop.get(e.shopId) ?? { shopId: e.shopId, domains: [], emails: [] };
+    const rec = byShop.get(e.shopId) ?? { shopId: e.shopId, domains: [], emails: [], testCharge: testShopIds.has(e.shopId) };
     const d = normaliseDomain(e.shopDomain);
     if (d && !rec.domains.includes(d)) {
       rec.domains.push(d);
@@ -42,6 +45,7 @@ export async function loadShops(): Promise<ShopRecord[]> {
 }
 
 export function shopIsInternal(rules: ExclusionRule[], shop: ShopRecord): boolean {
+  if (shop.testCharge) return true;
   const ids = [
     ...shop.domains.map((d) => ({ shopDomain: d })),
     ...shop.emails.map((e) => ({ ownerEmail: e })),

@@ -8,8 +8,8 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "StoreRobo Sprint Metrics",
-  description: "Internal sprint metrics dashboard for StoreRobo",
+  title: "StoreRobo Pulse",
+  description: "StoreRobo Pulse: sprint metrics and market watch for StoreRobo",
   robots: { index: false, follow: false },
 };
 

@@ -47,13 +47,15 @@ async function Settings() {
     );
   }
 
-  const [sprints, rules, ownerEmailCount, status, watchSchedule] = await Promise.all([
+  const [sprints, rules, ownerEmailCount, status, watchSchedule, testStoreRows] = await Promise.all([
     db.sprint.findMany({ orderBy: { startDate: "asc" } }),
     db.excludedStore.findMany({ orderBy: [{ ruleType: "asc" }, { value: "asc" }] }),
     db.shopOwner.count(),
     loadSyncStatus(),
     loadWatchSchedule(),
+    db.partnerEvent.findMany({ where: { chargeIsTest: true, shopDomain: { not: null } }, distinct: ["shopDomain"], select: { shopDomain: true } }),
   ]);
+  const testStores = testStoreRows.map((r) => r.shopDomain!).sort();
   const { updatedBy, updatedAt, enabled, frequency, weekday } = watchSchedule;
   const lastChange = updatedAt
     ? `${updatedAt.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} IST${updatedBy ? ` by ${updatedBy}` : ""}`
@@ -70,7 +72,7 @@ async function Settings() {
             <SprintsEditor sprints={sprints.map((s) => ({ id: s.id, name: s.name, startDate: day(s.startDate), endDate: day(s.endDate) }))} today={todayIST()} />
           </Card>
           <Card title="Internal store rules">
-            <RulesEditor rules={rules} ownerEmailCount={ownerEmailCount} />
+            <RulesEditor rules={rules} ownerEmailCount={ownerEmailCount} testStores={testStores} />
           </Card>
           <Card title="Market and platform watch: automatic scan">
             <WatchScheduleEditor schedule={{ enabled, frequency, weekday }} lastChange={lastChange} />

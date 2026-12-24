@@ -46,7 +46,7 @@ export function TopBar({
         <Link href="/" className="flex items-center gap-2.5">
           <span className="grid size-8 place-items-center rounded-lg bg-brand font-heading text-sm font-bold text-white">SR</span>
           <span className="flex flex-col leading-tight">
-            <span className="font-heading text-base font-semibold">StoreRobo Sprint Metrics</span>
+            <span className="font-heading text-base font-semibold">StoreRobo Pulse</span>
             <span className="text-xs text-muted-foreground">{SUBTITLES[page]}</span>
           </span>
         </Link>
