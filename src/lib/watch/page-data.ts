@@ -1,4 +1,5 @@
 // Everything the Market and platform watch page shows for one period.
+import type { WatchKind, WatchMethod } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { loadSprints } from "@/lib/metrics/dashboard";
 import { formatRange, istRangeToUtc, resolvePeriod, type DateRange } from "@/lib/metrics/periods";
@@ -25,12 +26,46 @@ export async function watchPeriod(preset: WatchPreset): Promise<{ title: string;
   return { title: preset === "this_sprint" ? p.title : `Last 30 days: ${formatRange(p.range)}`, range: p.range };
 }
 
-const itemInclude = { source: { select: { id: true, name: true, competitorName: true, method: true, kind: true } } } as const;
+// The page never shows an item's full scraped text (about 60% of each row) or a source's last page snapshot.
+const itemOmit = { rawText: true } as const;
+const sourceOmit = { lastSnapshotText: true } as const;
+
+type SourceRef = { id: number; name: string; competitorName: string | null; method: WatchMethod; kind: WatchKind };
+
+/**
+ * Adds each item's source from the already-loaded source list. Prisma's include costs extra round
+ * trips (about 1.3 s instead of 0.45 s for the item list), and the page loads every source anyway.
+ */
+function withSource<T extends { sourceId: number }>(items: T[], sources: SourceRef[]): (T & { source: SourceRef })[] {
+  const byId = new Map(sources.map((s) => [s.id, { id: s.id, name: s.name, competitorName: s.competitorName, method: s.method, kind: s.kind }]));
+  return items.flatMap((i) => {
+    const source = byId.get(i.sourceId);
+    return source ? [{ ...i, source }] : [];
+  });
+}
 
 export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) {
-  const period = await watchPeriod(preset);
-  const { gte, lt } = istRangeToUtc(period.range);
   const today = todayIST();
+  // Every database call costs a round trip, so the ones that don't depend on each other run together.
+  const [period, bannerItem, sources, roadmapRows, lastScan] = await Promise.all([
+    watchPeriod(preset),
+    // Banner: the nearest High impact Shopify deadline within 60 days, whatever the period.
+    db.watchItem.findFirst({
+      where: {
+        aiStatus: "done",
+        impact: "High",
+        relevant: true,
+        status: { not: "NotRelevant" },
+        OR: [{ kind: "shopify" }, { shownAsShopify: true }],
+        deadline: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${addDays(today, 60)}T00:00:00Z`) },
+      },
+      orderBy: { deadline: "asc" },
+    }),
+    db.watchSource.findMany({ omit: sourceOmit, orderBy: { id: "asc" } }),
+    db.watchItem.findMany({ where: { onRoadmapAt: { not: null } }, omit: itemOmit, orderBy: { onRoadmapAt: "desc" } }),
+    db.syncRun.findFirst({ where: { source: { startsWith: "watch:" } }, orderBy: { startedAt: "desc" } }),
+  ]);
+  const { gte, lt } = istRangeToUtc(period.range);
 
   // An item belongs to the period by its published date, or when it was first seen if undated.
   // Items with a deadline still ahead always show, so a deadline never drops out of view.
@@ -41,11 +76,13 @@ export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) 
       { deadline: { gte: new Date(`${today}T00:00:00Z`) } },
     ],
   };
-  const all = await db.watchItem.findMany({
+  const roadmap = withSource(roadmapRows, sources);
+  const allRows = await db.watchItem.findMany({
     where: inPeriod,
-    include: itemInclude,
+    omit: itemOmit,
     orderBy: [{ deadline: { sort: "asc", nulls: "last" } }, { publishedAt: { sort: "desc", nulls: "first" } }, { id: "desc" }],
   });
+  const all = withSource(allRows, sources);
 
   const pendingAi = all.filter((i) => i.aiStatus !== "done");
   const classified = all.filter((i) => i.aiStatus === "done");
@@ -77,18 +114,6 @@ export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) 
     notReviewed: notHidden.filter((i) => i.status === "New").length,
   };
 
-  // Banner: the nearest High impact Shopify deadline within 60 days, whatever the period.
-  const bannerItem = await db.watchItem.findFirst({
-    where: {
-      aiStatus: "done",
-      impact: "High",
-      relevant: true,
-      status: { not: "NotRelevant" },
-      OR: [{ kind: "shopify" }, { shownAsShopify: true }],
-      deadline: { gte: new Date(`${today}T00:00:00Z`), lte: new Date(`${addDays(today, 60)}T00:00:00Z`) },
-    },
-    orderBy: { deadline: "asc" },
-  });
   const banner = bannerItem
     ? {
         title: bannerItem.title ?? bannerItem.rawTitle,
@@ -98,7 +123,6 @@ export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) 
       }
     : null;
 
-  const sources = await db.watchSource.findMany({ orderBy: { id: "asc" } });
   const newBySource = new Map<number, number>();
   for (const i of all) {
     const inRange = (i.publishedAt ?? i.firstSeenAt) >= gte && (i.publishedAt ?? i.firstSeenAt) < lt;
@@ -107,14 +131,6 @@ export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) 
   const competitorsQuiet = [
     ...new Set(sources.filter((s) => s.kind === "competitor" && s.active && !competitor.some((i) => i.sourceId === s.id)).map((s) => s.competitorName ?? s.name)),
   ];
-
-  const roadmap = await db.watchItem.findMany({
-    where: { onRoadmapAt: { not: null } },
-    include: itemInclude,
-    orderBy: { onRoadmapAt: "desc" },
-  });
-
-  const lastScan = await db.syncRun.findFirst({ where: { source: { startsWith: "watch:" } }, orderBy: { startedAt: "desc" } });
 
   return {
     period,
@@ -135,19 +151,25 @@ export async function loadWatchPage(preset: WatchPreset, showFiltered: boolean) 
 
 /** One status line for the top bar: last successful watch scan, red if any source failed last time. */
 export async function loadWatchStatus() {
-  const sources = await db.watchSource.findMany({ where: { active: true }, select: { name: true } });
-  const runs = await Promise.all(
-    sources.map((s) => db.syncRun.findFirst({ where: { source: `watch:${s.name}` }, orderBy: { startedAt: "desc" } })),
-  );
-  const lastOk = await db.syncRun.findFirst({ where: { source: { startsWith: "watch:" }, status: "success" }, orderBy: { finishedAt: "desc" } });
-  const failed = runs.filter((r) => r?.status === "failed");
+  // One round trip: active sources, each watch source's latest run, and the last successful run.
+  const [sources, latestRuns, lastOk] = await Promise.all([
+    db.watchSource.findMany({ where: { active: true }, select: { name: true } }),
+    db.syncRun.findMany({
+      where: { source: { startsWith: "watch:" } },
+      distinct: ["source"],
+      orderBy: [{ source: "asc" }, { startedAt: "desc" }],
+    }),
+    db.syncRun.findFirst({ where: { source: { startsWith: "watch:" }, status: "success" }, orderBy: { finishedAt: "desc" } }),
+  ]);
+  const active = new Set(sources.map((s) => `watch:${s.name}`));
+  const failed = latestRuns.filter((r) => active.has(r.source) && r.status === "failed");
   return [
     {
       source: "WATCH",
       label: "Sources",
       lastSuccessAt: lastOk?.finishedAt?.toISOString() ?? null,
       lastStatus: failed.length ? ("failed" as const) : lastOk ? ("success" as const) : null,
-      lastError: failed.map((r) => `${r!.source.slice(6)}: ${r!.error ?? "failed"}`).join("; ") || null,
+      lastError: failed.map((r) => `${r.source.slice(6)}: ${r.error ?? "failed"}`).join("; ") || null,
     },
   ];
 }
